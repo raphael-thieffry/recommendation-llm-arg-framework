@@ -1,0 +1,472 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[french]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,shapes.geometric,babel}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,urlcolor=NavyBlue]{hyperref}
+\usepackage[most]{tcolorbox}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+\tikzset{
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, inner sep=4pt, fill=#1!12},
+  box/.default=gray,
+  arg/.style={draw, circle, minimum size=7mm, inner sep=1pt, font=\footnotesize, fill=#1!15},
+  arg/.default=gray,
+  flow/.style={-{Stealth[length=2mm]}, thick},
+  sup/.style={-{Stealth[length=2mm]}, thick, ForestGreen},
+  att/.style={-{Stealth[length=2mm]}, thick, BrickRed},
+  neu/.style={-{Stealth[length=2mm]}, thick, dashed, gray},
+  lab/.style={font=\scriptsize, midway, fill=white, inner sep=1pt},
+}
+
+\newtcolorbox{takeaways}{colback=NavyBlue!4, colframe=NavyBlue!70, boxrule=0.6pt, arc=2pt,
+  left=4pt, right=4pt, top=2pt, bottom=2pt, title={Takeaways pour notre projet}, fonttitle=\bfseries\small}
+
+\newcommand{\paperhead}[3]{%
+  \noindent\textbf{Référence.} #1\\
+  \textbf{Lien public.} #2\\
+  \textbf{En une phrase.} #3\par}
+
+\title{Recommandation d'hôtels par arbres argumentatifs\\[2pt]\large Littérature utile : résumés, schémas, takeaways}
+\author{Projet ArgLLM, \texttt{recommendation-llm-arg-framework}}
+\date{15 décembre 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Notre projet en un schéma}
+
+L'utilisateur exprime ses critères en langage naturel. Pour chaque hôtel $h$ et chaque critère $c$, on pose le claim
+\emph{« l'hôtel $h$ satisfait le critère $c$ »}. Chaque avis de $h$ devient un argument : il \textcolor{ForestGreen}{supporte}
+le claim, l'\textcolor{BrickRed}{attaque}, ou n'en dit rien (force 0, aucun effet). Une sémantique graduelle (DF-QuAD ou QE)
+donne la force finale $\sigma(h,c)$, on fusionne les critères et on classe les hôtels. Le dataset TripAdvisor de
+Li et al.\ (Kaggle \texttt{joebeachcapital/hotel-reviews} : 878\,561 avis, 4\,333 hôtels avec adresses) contient des notes
+par aspect (\emph{sleep quality}, \emph{cleanliness}, \emph{location}, \emph{value}, \emph{rooms}, \emph{service}) qui
+servent de vérité terrain pour évaluer le classement.
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=7mm and 9mm]
+  \node[box=Orange] (q) {Requête\\« calme, propre,\\près du centre »};
+  \node[box=Orange, right=of q] (c) {Critères\\$c_1, \dots, c_n$\\(liste ou LLM)};
+  \node[arg=NavyBlue, minimum size=11mm, right=22mm of c, yshift=6mm] (C) {$C(h,c)$};
+  \node[arg=ForestGreen, below left=9mm and 9mm of C] (r1) {$r_1$};
+  \node[arg=BrickRed, below left=9mm and 0mm of C] (r2) {$r_2$};
+  \node[arg, below right=9mm and 0mm of C] (r3) {$r_3$};
+  \node[arg=ForestGreen, below right=9mm and 9mm of C] (r4) {$r_4$};
+  \draw[sup] (r1) -- node[lab]{0.8} (C);
+  \draw[att] (r2) -- node[lab]{0.9} (C);
+  \draw[neu] (r3) -- node[lab]{0} (C);
+  \draw[sup] (r4) -- node[lab]{0.4} (C);
+  \node[draw, dashed, rounded corners, fit=(C)(r1)(r4), inner sep=5pt, label={[font=\scriptsize]above:arbre par hôtel et par critère ($\tau(C)=0.5$)}] (tree) {};
+  \node[font=\scriptsize, below=1mm of tree, align=center] {avis $\to$ LLM : support / attack / none + force};
+  \node[box=NavyBlue, right=12mm of tree] (sem) {DF-QuAD / QE\\$\sigma(h,c)$};
+  \node[box=NavyBlue, right=of sem] (fuse) {Fusion des\\critères\\(moyenne, min,\\arbre)};
+  \node[box=ForestGreen, right=of fuse] (rank) {Classement\\des hôtels};
+  \node[box, below=8mm of rank] (eval) {Évaluation : NDCG, Spearman\\vs notes d'aspect moyennes};
+  \draw[flow] (q) -- (c);
+  \draw[flow] (c) -- (tree);
+  \draw[flow] (tree) -- (sem);
+  \draw[flow] (sem) -- (fuse);
+  \draw[flow] (fuse) -- (rank);
+  \draw[flow] (rank) -- (eval);
+\end{tikzpicture}}
+\end{center}
+
+\tableofcontents
+
+% =====================================================================================================
+\newpage
+\section{ArgLLMs : vérification de claims explicable et contestable (AAAI 2025)}
+
+\paperhead{G.~Freedman, A.~Dejl, D.~Gorur, X.~Yin, A.~Rago, F.~Toni. \emph{Argumentative Large Language Models for
+Explainable and Contestable Claim Verification}. AAAI 2025 (oral), 39(14), 14930--14939.}
+{\url{https://arxiv.org/abs/2405.02079} (PDF : \url{https://arxiv.org/pdf/2405.02079}) ;
+code : \url{https://github.com/CLArg-group/argumentative-llms}}
+{Le LLM construit un QBAF autour du claim (arguments + forces) et une sémantique graduelle décide : c'est la base de nos TP.}
+
+\subsection*{Méthode}
+\begin{enumerate}
+  \item \textbf{Génération} : le LLM produit un supporter et un attaquant du claim. Profondeur 1 : 2 arguments ;
+        profondeur 2 : on recommence sur chaque argument, 7 arguments au total. On obtient un BAF.
+  \item \textbf{Force intrinsèque} : le même LLM, en zero-shot, donne à chaque argument un score de base
+        $\tau \in [0,1]$ par rapport à son parent. Pour le claim : soit $\tau = 0.5$ (\emph{Base}), soit un score
+        estimé par le LLM avec un prompt dédié (\emph{Est.}).
+  \item \textbf{Sémantique} : DF-QuAD dans toutes les expériences principales,
+        $F(v_1..v_k) = 1-\prod_i |1-v_i|$, puis
+        $\sigma = \tau - \tau\,|v_s - v_a|$ si $v_a > v_s$, $\tau + (1-\tau)\,|v_s - v_a|$ sinon.
+        QE (Potyka 2018) en ablation.
+  \item \textbf{Décision} : vrai si $\sigma(\text{claim}) > 0.5$ (seuil non réglé).
+  \item \textbf{Contestabilité} : l'utilisateur modifie un $\tau$ ou ajoute / retire un argument. DF-QuAD est monotone :
+        augmenter un pro ne fait jamais baisser le claim, augmenter un contra ne le fait jamais monter.
+\end{enumerate}
+
+\begin{center}
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}[node distance=6mm and 8mm]
+  \node[box=Orange] (claim) {Claim $x$};
+  \node[box=Plum, right=of claim] (gen) {LLM\\génération\\(profondeur 1 ou 2)};
+  \node[arg=NavyBlue, right=14mm of gen, yshift=5mm] (C) {C};
+  \node[arg=ForestGreen, below left=7mm and 3mm of C] (S) {S};
+  \node[arg=BrickRed, below right=7mm and 3mm of C] (A) {A};
+  \draw[sup] (S) -- (C); \draw[att] (A) -- (C);
+  \node[draw, dashed, rounded corners, fit=(C)(S)(A), inner sep=4pt] (baf) {};
+  \node[box=Plum, right=of baf] (str) {LLM\\force $\tau$\\de chaque argument};
+  \node[box=NavyBlue, right=of str] (sem) {DF-QuAD\\$\sigma(x)$};
+  \node[box=ForestGreen, right=of sem] (dec) {$\sigma(x) > 0.5$ ?\\Vrai / Faux\\+ QBAF = explication};
+  \node[box=Orange, below=9mm of str] (user) {Utilisateur :\\conteste $\tau$ ou un argument};
+  \draw[flow] (claim) -- (gen); \draw[flow] (gen) -- (baf); \draw[flow] (baf) -- (str);
+  \draw[flow] (str) -- (sem); \draw[flow] (sem) -- (dec);
+  \draw[flow, dashed] (dec.south) |- (user.east); \draw[flow, dashed] (user.north) -- (str.south);
+\end{tikzpicture}}
+\end{center}
+
+\subsection*{Résultats clés (exactitude, 500 claims équilibrés par dataset)}
+\begin{center}\small
+\begin{tabular}{llccccc}
+\toprule
+Dataset & LLM & Direct & CoT & Base, P=1 & Est., P=1 & Est., P=2 \\
+\midrule
+TruthfulClaim & Mixtral & 0.77 & 0.76 & 0.72 & \textbf{0.81} & 0.78 \\
+TruthfulClaim & GPT-4o mini & 0.78 & 0.79 & 0.74 & \textbf{0.81} & \textbf{0.81} \\
+StrategyClaim & Mixtral & 0.68 & 0.64 & 0.62 & 0.68 & \textbf{0.70} \\
+MedClaim & GPT-4o & \textbf{0.85} & \textbf{0.85} & 0.74 & 0.83 & 0.80 \\
+\bottomrule
+\end{tabular}
+\end{center}
+ArgLLMs sont comparables au Chain-of-Thought, avec en plus une explication formelle et contestable.
+Le score de base du claim pèse lourd (0.72 contre 0.81). QE fait presque aussi bien que DF-QuAD (0.80 contre 0.81).
+
+\textbf{Limites (auteurs).} Capacités zero-shot limitées pour générer et noter des arguments ; scores de base
+subjectifs ; seuil 0.5 non validé ; cadre binaire ; forte sensibilité aux prompts.
+
+\begin{takeaways}
+\begin{itemize}
+  \item Notre pipeline est un ArgLLM dont les arguments sont \textbf{extraits} (les avis) au lieu d'être générés :
+        plus d'arguments inventés, le LLM ne fait que la relation et la force.
+  \item Pour un classement, le seuil 0.5 disparaît : seul l'ordre des $\sigma(h,c)$ compte.
+  \item Le score de base du claim change beaucoup le résultat : $\tau = 0.5$ pour tous les hôtels est le choix neutre ;
+        un $\tau$ estimé (avis global du LLM sur l'hôtel) est une variante à tester.
+  \item Leurs arbres ont 2 à 7 arguments ; nous en aurons des dizaines par hôtel : DF-QuAD sature vers 1 et la somme de
+        QE grandit avec le nombre d'avis. Ce qui était équivalent chez eux ne l'est plus chez nous.
+  \item Contestabilité utile en recommandation : l'utilisateur peut contester la force d'un avis et voir le classement bouger.
+\end{itemize}
+\end{takeaways}
+
+% =====================================================================================================
+\bigskip
+\section{ADA : agrégation argumentative d'avis (AAMAS 2019)}
+
+\paperhead{O.~Cocarascu, A.~Rago, F.~Toni. \emph{Extracting Dialogical Explanations for Review Aggregations with
+Argumentative Dialogical Agents}. AAMAS 2019, p.~1261--1269.}
+{\href{https://spiral.imperial.ac.uk/bitstreams/aa4faf53-19a2-4cd5-960c-a98380903f6f/download}{PDF (dépôt Imperial)},
+\href{https://spiral.imperial.ac.uk/entities/publication/02e13dfc-1c40-474c-85ab-328d1bbe6360}{page du dépôt}.
+Version journal : Rago, Cocarascu, Oksanen, Toni, \emph{Argumentative review aggregation and dialogical explanations},
+Artificial Intelligence 340 (2025) (pas de PDF public trouvé).}
+{Des avis de critiques, on extrait des votes sur un film et ses aspects, on en fait un QBAF, et DF-QuAD donne une note
+expliquée qui remplace le pourcentage d'avis positifs de Rotten Tomatoes.}
+
+\subsection*{Méthode}
+\begin{enumerate}
+  \item \textbf{Aspects} : film $m$ $\leftarrow$ features (jeu d'acteurs, réalisation, scénario, thèmes) $\leftarrow$
+        sous-features (acteurs issus des métadonnées ; thèmes trouvés dans les avis avec ConceptNet).
+  \item \textbf{Découpage} : chaque extrait d'avis est coupé en phrases aux mots \emph{but, although, however, despite\dots} ;
+        un glossaire relie chaque phrase à l'argument visé (\emph{acting, cast, performance} $\to$ jeu d'acteurs).
+  \item \textbf{Votes} $V(c,\alpha) \in \{+,-\}$ du critique $c$ sur l'argument $\alpha$, par analyse de sentiment
+        (avec un seuil de neutralité, par ex.\ $\pm 0.6$) ou par argument mining (LSTM : support / attack / neither).
+        Un vote sur une sous-feature compte aussi pour son parent si le critique ne s'est pas prononcé dessus.
+  \item \textbf{QBAF} : une feature supporte ou attaque son parent selon le signe dominant de ses votes ; scores de base
+        \[
+          \tau(m) = 0.5 + 0.5\,\frac{V^+(m) - V^-(m)}{|C|}, \qquad \tau(f) = \frac{|V^+(f) - V^-(f)|}{|C|}.
+        \]
+  \item \textbf{Sémantiques} comparées : QuAD, DF-QuAD, REB (Euler). \textbf{Explications} par dialogue :
+        « Pourquoi ce film est-il bien noté ? » $\to$ « parce que le jeu d'acteurs était excellent (plus fort supporter),
+        bien que le scénario soit faible (plus fort attaquant) » $\to$ citations des critiques.
+\end{enumerate}
+
+\begin{center}
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}[node distance=5mm and 7mm]
+  \node[box=Orange] (rev) {Extraits d'avis\\des critiques};
+  \node[box=Plum, right=of rev] (split) {Phrases\\+ glossaire};
+  \node[box=Plum, right=of split] (votes) {Votes $\pm$\\(sentiment\\ou AM)};
+  \node[box=NavyBlue, right=of votes] (tau) {$\tau$ = votes\\agrégés\\(normalisés par $|C|$)};
+  \node[arg=NavyBlue, minimum size=10mm, right=36mm of tau, yshift=10mm] (m) {$m$};
+  \node[arg=ForestGreen, below left=8mm and 12mm of m] (fA) {jeu};
+  \node[arg=ForestGreen, below left=8mm and 0mm of m] (fD) {réal.};
+  \node[arg=BrickRed, below right=8mm and 0mm of m] (fW) {scén.};
+  \node[arg=ForestGreen, below right=8mm and 12mm of m] (fT) {thèmes};
+  \node[arg=ForestGreen, below=7mm of fA, font=\tiny, align=center] (sa) {acteur};
+  \node[arg=ForestGreen, below=7mm of fT, font=\tiny, align=center] (st) {thème\\miné};
+  \draw[sup] (fA) -- (m); \draw[sup] (fD) -- (m); \draw[att] (fW) -- (m); \draw[sup] (fT) -- (m);
+  \draw[sup] (sa) -- (fA); \draw[sup] (st) -- (fT);
+  \node[draw, dashed, rounded corners, fit=(m)(fA)(fT)(sa)(st), inner sep=4pt] (qbaf) {};
+  \node[box=ForestGreen, right=10mm of qbaf] (out) {DF-QuAD\\$\sigma(m)$ vs note RT\\+ dialogue};
+  \draw[flow] (rev) -- (split); \draw[flow] (split) -- (votes); \draw[flow] (votes) -- (tau);
+  \draw[flow] (tau) -- (qbaf); \draw[flow] (qbaf) -- (out);
+\end{tikzpicture}}
+\end{center}
+
+\subsection*{Résultats clés}
+1\,281 films (box-office 2015--2018 et top 100), environ 900 retenus, 35\,219 extraits, 33\,554 arguments.
+Écart à la note Rotten Tomatoes (échelle 0--100) : DF-QuAD est la meilleure sémantique, MAE 15.978 (sentiment) et 16.343
+(argument mining), corrélation de Pearson $\approx 0.73$. REB a un meilleur F1 sur la classe « Rotten ».
+Discussion des propriétés : REB est strictement monotone (ne sature jamais), ce qui tire les scores vers $\tau$ ;
+les auteurs le jugent indésirable ici et préfèrent l'\emph{atteignabilité} de DF-QuAD (toute valeur est atteignable).
+
+\textbf{Limites.} Erreurs d'extraction des votes (découpage, avis qui ne citent aucun aspect), glossaire fixe,
+quatre features seulement.
+
+\begin{takeaways}
+\begin{itemize}
+  \item C'est le précédent le plus proche : avis $\to$ prises de position $\to$ QBAF $\to$ DF-QuAD, pour noter un item.
+  \item Ils \textbf{ne mettent pas un nœud par avis} : ils comptent les votes et normalisent par le nombre de critiques
+        pour obtenir $\tau$. C'est une réponse directe à notre problème de \emph{flood} (saturation quand un hôtel a
+        beaucoup d'avis) : variante à tester, un nœud par critère avec $\tau$ issu des votes.
+  \item Hiérarchie film $\to$ feature $\to$ sous-feature $\cong$ hôtel $\to$ critère $\to$ sous-aspect
+        (calme $\leftarrow$ bruit de rue, murs fins, climatisation).
+  \item Leur seuil de neutralité correspond à notre relation \emph{none} (force 0).
+  \item Le gabarit d'explication s'applique tel quel : « recommandé parce que beaucoup d'avis disent avoir bien dormi,
+        bien que certains mentionnent le bruit de la rue ».
+\end{itemize}
+\end{takeaways}
+
+% =====================================================================================================
+\bigskip
+\section{Recommandations argumentatives : Aspect-Item et cadres tripolaires (IJCAI 2018)}
+
+\paperhead{A.~Rago, O.~Cocarascu, F.~Toni. \emph{Argumentation-Based Recommendations: Fantastic Explanations and How to
+Find Them}. IJCAI 2018, p.~1949--1955.}
+{\url{https://www.ijcai.org/proceedings/2018/0269.pdf} (page : \url{https://www.ijcai.org/proceedings/2018/269})}
+{Un recommandeur hybride (filtrage collaboratif + aspects) dont les notes prédites se lisent comme une sémantique
+graduelle sur un cadre argumentatif tripolaire, d'où des explications et un retour utilisateur.}
+
+\subsection*{Méthode}
+\begin{enumerate}
+  \item \textbf{Cadre Aspect-Item} $\langle I, A, T, L, U, R\rangle$ : items (films), aspects (« comédie », un acteur),
+        types d'aspects (genre, acteur, réalisateur), liens item--aspect, utilisateurs, notes $R \in [-1,1]$ (partielles).
+  \item \textbf{Profil utilisateur} : poids du filtrage collaboratif $\mu_{cf}$, importance de chaque type $\mu_t$,
+        similarité $\omega_{u,v}$ avec les autres utilisateurs.
+  \item \textbf{Note prédite d'un aspect} : moyenne des notes de l'utilisateur sur les items liés, combinée (poids $\mu_{cf}$)
+        avec la moyenne pondérée des utilisateurs similaires ; 0 si aucune information.
+        \textbf{Note prédite d'un item} : combinaison de la moyenne des utilisateurs similaires (poids $\mu_{cf}$) et,
+        pour chaque type $t$, de la moyenne des notes prédites de ses aspects de type $t$ (poids $\mu_t$).
+  \item \textbf{Cadre tripolaire} : un aspect de note prédite positive \textcolor{ForestGreen}{supporte} l'item,
+        négative l'\textcolor{BrickRed}{attaque}, nulle le \textcolor{gray}{neutralise} (dilue l'effet des autres).
+        Propriété prouvée : \emph{weak balance}.
+  \item \textbf{Explications} = sous-graphes ; \textbf{retour} : « les réalisateurs ne comptent pas pour moi »
+        $\Rightarrow$ $\mu_{\text{director}}$ baisse et les notes sont recalculées.
+\end{enumerate}
+
+\begin{center}
+\begin{tikzpicture}[node distance=6mm and 22mm]
+  \node[box] (tg) {type : genre};
+  \node[box, right=of tg] (ta) {type : acteur};
+  \node[box, right=of ta] (td) {type : réalisateur};
+  \node[arg=ForestGreen, below=6mm of tg, font=\tiny] (g) {comédie};
+  \node[arg=BrickRed, below=6mm of ta, font=\tiny] (a) {acteur X};
+  \node[arg, below=6mm of td, font=\tiny] (d) {réal. Y};
+  \node[arg=NavyBlue, minimum size=11mm, below=14mm of a, font=\scriptsize] (f) {film $f$};
+  \draw[gray] (tg) -- (g); \draw[gray] (ta) -- (a); \draw[gray] (td) -- (d);
+  \draw[sup] (g) -- node[font=\scriptsize, sloped, above]{support (note $>0$)} (f);
+  \draw[att] (a) -- node[font=\scriptsize, right, pos=0.3]{attaque (note $<0$)} (f);
+  \draw[neu] (d) -- node[font=\scriptsize, sloped, below]{neutralise (note $=0$)} (f);
+  \node[box=Orange, right=26mm of f] (u) {profil : $\mu_{cf}$, $\mu_t$, $\omega_{u,v}$\\retour sur l'explication};
+  \draw[flow, dashed] (u) -- (f);
+\end{tikzpicture}
+\end{center}
+
+\subsection*{Résultats clés}
+Netflix : 528 films, 260\,000 notes, 37\,000 utilisateurs. Exactitude (prédiction à 1 étoile près) de 93.3 à 94.9 \%,
+contre 83.4 à 88.2 \% pour SVD, KNN, NMF, Slope One et co-clustering ; RMSE moyenne 0.58.
+
+\textbf{Limites.} Constantes $\mu$ choisies arbitrairement ; un seul domaine ; une seule propriété (faible) prouvée ;
+pas d'étude utilisateur ; le retour peut faire baisser l'exactitude.
+
+\begin{takeaways}
+\begin{itemize}
+  \item Précédent direct de la \textbf{recommandation comme argumentation} : les aspects sont des arguments pour ou contre l'item.
+  \item Le \emph{neutraliseur} est notre avis « sans rapport ». Attention à la différence : dans DF-QuAD et QE, un argument de
+        force 0 n'a \emph{aucun} effet, alors qu'il dilue une moyenne. Les deux comportements sont défendables ; à documenter.
+  \item $\mu_t$ (importance d'un type) $\cong$ poids de chaque critère de l'utilisateur (« le calme compte plus que
+        l'emplacement ») dans la fusion des critères.
+  \item Boucle explication $\to$ retour $\to$ nouveau classement : facile à montrer dans un notebook.
+  \item Notes signées dans $[-1,1]$ $\cong$ un score signé par avis (de « contredit fortement » à « confirme fortement »).
+\end{itemize}
+\end{takeaways}
+
+% =====================================================================================================
+\bigskip
+\section{Classer des items par leurs avis, requêtes multi-aspects (SIGIR 2024)}
+
+\paperhead{A.~Korikov, G.~Saad, E.~Baron, M.~Khan, M.~Shah, S.~Sanner. \emph{Multi-Aspect Reviewed-Item Retrieval via LLM
+Query Decomposition and Aspect Fusion}. IR-RAG@SIGIR 2024.}
+{\url{https://arxiv.org/abs/2408.00878} (PDF : \url{https://arxiv.org/pdf/2408.00878})}
+{Pour classer des items à partir de leurs avis selon une requête à plusieurs aspects, il vaut mieux découper la requête en
+aspects (avec un LLM), noter chaque aspect séparément puis fusionner, que noter la requête entière.}
+
+\subsection*{Méthode}
+\begin{enumerate}
+  \item \textbf{Late fusion (référence)} : on note chaque avis contre la requête (bi-encodeur TAS-B), puis
+        $S(q,i) = \frac{1}{K_R}\sum_{r=1}^{K_R} S(q, d_{i,r})$ sur les $K_R$ meilleurs avis de l'item.
+  \item \textbf{Aspect fusion} : GPT-4 découpe la requête en aspects ; late fusion par aspect ;
+        fusion des scores d'aspect par moyenne arithmétique, géométrique, harmonique, min, ou par rangs (Borda, round-robin).
+  \item Option : reranking par LLM (cross-encoder, ou listwise avec GPT-3.5).
+\end{enumerate}
+
+\begin{center}
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}[node distance=5mm and 8mm]
+  \node[box=Orange] (q) {Requête\\multi-aspects};
+  \node[box=Plum, right=of q] (llm) {LLM\\découpe\\en aspects};
+  \node[box, right=of llm, yshift=7mm] (a1) {aspect $a_1$};
+  \node[box, right=of llm, yshift=-7mm] (a2) {aspect $a_2$};
+  \node[box=NavyBlue, right=of a1] (s1) {$S(a_1,i)$ = moyenne\\des $K_R$ meilleurs avis};
+  \node[box=NavyBlue, right=of a2] (s2) {$S(a_2,i)$ = moyenne\\des $K_R$ meilleurs avis};
+  \node[box=ForestGreen, anchor=west] (f) at ($(s1.east)!0.5!(s2.east)+(12mm,0)$) {Fusion\\AMean / GMean\\/ Min};
+  \node[box=ForestGreen, right=of f] (r) {Classement\\des items};
+  \node[box, below=12mm of llm, xshift=30mm] (mono) {référence : requête entière $\to$ $S(q,i)$ (late fusion)};
+  \draw[flow] (q) -- (llm); \draw[flow] (llm) -- (a1); \draw[flow] (llm) -- (a2);
+  \draw[flow] (a1) -- (s1); \draw[flow] (a2) -- (s2); \draw[flow] (s1) -- (f); \draw[flow] (s2) -- (f);
+  \draw[flow] (f) -- (r); \draw[flow, dashed] (q) |- (mono); \draw[flow, dashed] (mono) -| (r);
+\end{tikzpicture}}
+\end{center}
+
+\subsection*{Résultats clés (MAP@10, recettes Recipe-MPR, avis synthétiques générés par GPT-4)}
+\begin{itemize}
+  \item Avis déséquilibrés (un aspect populaire) : late fusion 0.36, aspect fusion (moyenne) \textbf{0.52}.
+        Avis équilibrés : 0.50 contre 0.52 (équivalent).
+  \item Opérateurs (avis disjoints, $K_R=1$) : moyennes arithmétique, géométrique, harmonique $\approx 0.56$--$0.57$ ;
+        min 0.43 et s'effondre à 0.01 pour $K_R=2$ ; fusions par rangs nettement moins bonnes (Borda 0.38, round-robin 0.21).
+  \item Aspects extraits par le LLM 0.46 contre 0.56 avec les vrais aspects : le découpage de la requête coûte cher.
+  \item Le reranking par LLM n'aide pas l'aspect fusion ; trop d'avis par aspect ($K_R$ supérieur au nombre d'avis
+        pertinents) fait baisser les résultats.
+\end{itemize}
+
+\textbf{Limites.} Données synthétiques ; requêtes en ET logique, aspects de même poids ; une seule base (recettes).
+
+\begin{takeaways}
+\begin{itemize}
+  \item Valide notre choix d'\textbf{un claim par critère} puis fusion, plutôt qu'un claim monolithique « l'hôtel me convient ».
+  \item Donne nos \textbf{baselines} : moyenne des scores par avis (late fusion) au lieu de DF-QuAD / QE, et les opérateurs
+        de fusion des critères (moyenne, moyenne géométrique, min).
+  \item Évaluer d'abord avec des critères fixés (alignés sur les notes d'aspect), puis seulement avec le découpage
+        automatique d'une requête libre : c'est une source d'erreur à part entière.
+  \item Le nombre d'avis par hôtel ($K_R$) est un hyperparamètre à faire varier, ce qui rejoint la Task 5 (qualité de la structure).
+\end{itemize}
+\end{takeaways}
+
+% =====================================================================================================
+\bigskip
+\section{Scores espérés à partir des probabilités des labels (NAACL 2024)}
+
+\paperhead{H.~Zhuang, Z.~Qin, K.~Hui, J.~Wu, L.~Yan, X.~Wang, M.~Bendersky. \emph{Beyond Yes and No: Improving Zero-Shot
+LLM Rankers via Scoring Fine-Grained Relevance Labels}. NAACL 2024 (short).}
+{\url{https://arxiv.org/abs/2310.14122} (PDF : \url{https://arxiv.org/pdf/2310.14122})}
+{Pour classer des documents avec un LLM, demander une échelle de pertinence à plusieurs niveaux et prendre
+l'espérance sur les probabilités des labels bat le Oui/Non et bat le label généré.}
+
+\subsection*{Méthode}
+\begin{enumerate}
+  \item Chaque paire (requête, document) est notée seule (\emph{pointwise}), puis on trie.
+  \item Labels : \emph{Not Relevant / Somewhat Relevant / Highly Relevant} (3 niveaux), ajout de \emph{Perfectly Relevant}
+        (4 niveaux), ou échelle de notes $0..k$.
+  \item On lit la log-vraisemblance $s_k$ de chaque label, $p_k = \mathrm{softmax}_k(s_k)$ (sur les seuls labels), puis
+        \[
+          \text{ER} = \sum_k p_k\, y_k \quad (y_k = k), \qquad \text{PR} = s_{k^*} \ \text{(label le plus pertinent seulement)}.
+        \]
+\end{enumerate}
+
+\begin{center}
+\resizebox{0.9\linewidth}{!}{%
+\begin{tikzpicture}[node distance=5mm and 9mm]
+  \node[box=Orange] (qd) {(requête, document)};
+  \node[box=Plum, right=of qd] (p) {Prompt avec\\labels gradués};
+  \node[box=Plum, right=of p] (llm) {LLM\\log-vraisemblance\\de chaque label};
+  \begin{scope}[shift={($(llm.east)+(10mm,-8mm)$)}]
+    \fill[gray!50] (0,0) rectangle (5mm,4mm);
+    \fill[NavyBlue!50] (7mm,0) rectangle (12mm,10mm);
+    \fill[ForestGreen!60] (14mm,0) rectangle (19mm,16mm);
+    \node[font=\tiny, below] at (2.5mm,0) {Not};
+    \node[font=\tiny, below] at (9.5mm,0) {Some.};
+    \node[font=\tiny, below] at (16.5mm,0) {High.};
+    \coordinate (bars) at (-1mm,8mm);
+    \coordinate (barsE) at (21mm,8mm);
+  \end{scope}
+  \node[box=NavyBlue, right=36mm of llm] (er) {ER $= \sum_k p_k\, k$};
+  \node[box=ForestGreen, right=of er] (rk) {Tri des\\documents};
+  \draw[flow] (qd) -- (p); \draw[flow] (p) -- (llm); \draw[flow] (llm) -- (bars); \draw[flow] (barsE) -- (er);
+  \draw[flow] (er) -- (rk);
+\end{tikzpicture}}
+\end{center}
+
+\subsection*{Résultats clés (NDCG@10 moyen sur 8 jeux BEIR, reranking du top-100 BM25 avec FLAN-PaLM2 S)}
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+Prompt & Oui/Non & 2 labels & 3 labels & 4 labels & échelle 0--4 \\
+\midrule
+NDCG@10 (ER) & 0.4770 & 0.4789 & 0.4992 & 0.4969 & \textbf{0.5022} \\
+\bottomrule
+\end{tabular}\\[4pt]
+\begin{tabular}{lccc}
+\toprule
+3 labels & label généré & ER (espérance) & PR (label du haut) \\
+\midrule
+NDCG@10 & 0.3989 & 0.4992 & \textbf{0.5005} \\
+\bottomrule
+\end{tabular}
+\end{center}
+Le label généré (greedy) crée des égalités entre documents et perd 10 points. Trois niveaux suffisent ; une échelle
+$0..k$ marche de $k=4$ à $k=8$ puis se dégrade à 9--10.
+
+\textbf{Limites.} Il faut accéder aux probabilités des tokens ; un bon classement n'implique pas des scores calibrés.
+
+\begin{takeaways}
+\begin{itemize}
+  \item Valide l'idée du \textbf{score espéré} via les logprobs contre la réponse greedy : le greedy produit des égalités
+        (nous avons vu 0.95 / 0.95 / 0.95), fatales pour un classement.
+  \item Une échelle courte à un seul token (par ex.\ 5 niveaux de « contredit fortement » à « confirme fortement ») donne
+        relation et force en \textbf{un seul appel}, au lieu de notre exploration de l'arbre des chiffres.
+  \item Métrique de classement : NDCG@10, comme eux.
+  \item Prudence : ER sert à ordonner ; l'utiliser comme $\tau$ dans DF-QuAD suppose qu'il est calibré, ce que le papier ne montre pas.
+\end{itemize}
+\end{takeaways}
+
+% =====================================================================================================
+\bigskip
+\section{Synthèse : ce qu'on reprend}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{4.2cm} >{\raggedright\arraybackslash}p{2.6cm} X}
+\toprule
+Idée & Source & Dans notre projet \\
+\midrule
+Claim + arguments + sémantique graduelle, explicable et contestable & ArgLLMs & Claim $C(h,c)$ par hôtel et critère, avis = arguments, DF-QuAD et QE \\
+Avis $\to$ votes $\to$ QBAF, $\tau$ = votes normalisés & ADA & Variante anti-flood : un nœud par critère, $\tau$ tiré des votes \\
+Hiérarchie item $\to$ aspect $\to$ sous-aspect & ADA, IJCAI 2018 & Arbre à 2 niveaux : critère $\leftarrow$ sous-aspects $\leftarrow$ avis \\
+Neutraliseur, poids par type d'aspect, retour utilisateur & IJCAI 2018 & Avis « none » ; poids des critères ; recontester et reclasser \\
+Un score par aspect puis fusion ; late fusion en baseline & Korikov et al.\ & Fusion des critères (moyenne, géométrique, min) ; baseline moyenne des avis \\
+Espérance sur les labels au lieu du greedy & Zhuang et al.\ & Score espéré par logprobs ; échelle courte à un token ; NDCG@10 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Questions ouvertes pour le projet.}
+\begin{itemize}
+  \item Saturation : avec $n$ avis favorables de force $s$, DF-QuAD donne $v_s = 1-(1-s)^n \to 1$ et QE donne
+        $E = n\,s \to \infty$ : les hôtels très commentés gagnent. Remèdes : $K_R$ avis fixes par hôtel, votes normalisés
+        comme ADA, fusion des avis similaires (lab4, 2.3).
+  \item Fusion des critères : moyenne, min (risqué selon Korikov), ou arbre « l'hôtel me convient » dont les critères sont
+        supporters si $\sigma(h,c) > 0.5$ et attaquants sinon.
+  \item Évaluation : corrélation (Spearman) et NDCG entre $\sigma(h,c)$ et la note d'aspect moyenne de l'hôtel.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,1082 @@
+{
+"144865407|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"144865407|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"144865407|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"857320|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"857320|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"857320|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"139558805|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"139558805|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"139558805|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"122252320|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"122252320|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"122252320|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"145218391|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"145218391|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"145218391|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"92443383|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"92443383|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"92443383|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"115122608|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"115122608|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"115122608|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"119489442|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"119489442|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"119489442|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"2132834|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"2132834|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"2132834|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"4036370|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"4036370|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"4036370|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"127415086|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"127415086|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"127415086|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"120547844|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"120547844|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"120547844|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"60569870|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"60569870|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"60569870|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"115592405|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"115592405|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"115592405|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"126132121|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"126132121|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"126132121|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"44225474|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"44225474|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"44225474|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"143030342|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"143030342|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"143030342|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"117784944|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"117784944|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"117784944|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"120351544|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"120351544|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"120351544|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"117193294|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"117193294|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"117193294|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"3628978|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"3628978|The hotel and its rooms are very clean.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"3628978|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"143164503|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"143164503|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"143164503|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"137624927|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"137624927|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"137624927|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"146850619|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"146850619|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"146850619|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"117026932|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"117026932|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"117026932|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"121061158|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"121061158|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"121061158|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"141797459|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"141797459|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"141797459|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"130049797|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.65,
+"raw": "Relation: attack Strength: 65%"
+},
+"130049797|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"130049797|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"142785507|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"142785507|The hotel and its rooms are very clean.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"142785507|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"30248140|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"30248140|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"30248140|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"1747717|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"1747717|The hotel and its rooms are very clean.": {
+"relation": "attack",
+"strength": 0.65,
+"raw": "Relation: attack Strength: 65%"
+},
+"1747717|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"137813766|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"137813766|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"137813766|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"130890574|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"130890574|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"130890574|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"137865933|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"137865933|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"137865933|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"95754562|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"95754562|The hotel and its rooms are very clean.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"95754562|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"5432262|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"5432262|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.65,
+"raw": "Relation: support Strength: 65%"
+},
+"5432262|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"143584685|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"143584685|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"143584685|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"114003593|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"114003593|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"114003593|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"2228523|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"2228523|The hotel and its rooms are very clean.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"2228523|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"120088538|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"120088538|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"120088538|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"64882147|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"64882147|The hotel and its rooms are very clean.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"64882147|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"47245822|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"47245822|The hotel and its rooms are very clean.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"47245822|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"129946315|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"129946315|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"129946315|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"118717997|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"118717997|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"118717997|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"114958039|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"114958039|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"114958039|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"131229781|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"131229781|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"131229781|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"115646403|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"115646403|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"115646403|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.65,
+"raw": "Relation: support Strength: 65%"
+},
+"88526979|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"88526979|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"88526979|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"77370733|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"77370733|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"77370733|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"130634404|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"130634404|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"130634404|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"105194424|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"105194424|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"105194424|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"19604581|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"19604581|The hotel and its rooms are very clean.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"19604581|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"5810527|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"5810527|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"5810527|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"8254683|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"8254683|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"8254683|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"81748426|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"81748426|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"81748426|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"113400721|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"113400721|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"113400721|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"119721417|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"119721417|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"119721417|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"118791737|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"118791737|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"118791737|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"85776286|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"85776286|The hotel and its rooms are very clean.": {
+"relation": "attack",
+"strength": 0.65,
+"raw": "Relation: attack Strength: 65%"
+},
+"85776286|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"115955489|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"115955489|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"115955489|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"123982310|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"123982310|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"123982310|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"141106959|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"141106959|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"141106959|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"29692404|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"29692404|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"29692404|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"131163334|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.85,
+"raw": "Relation: attack Strength: 85%"
+},
+"131163334|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"131163334|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"3947579|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.95,
+"raw": "Relation: attack Strength: 95%"
+},
+"3947579|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"3947579|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"7796343|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"7796343|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"7796343|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"114216033|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"114216033|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"114216033|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"75466749|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"75466749|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"75466749|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"35451391|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"35451391|The hotel and its rooms are very clean.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"35451391|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"101286939|The hotel is quiet and I can sleep well there.": {
+"relation": "attack",
+"strength": 0.6,
+"raw": "Relation: attack Strength: 60%"
+},
+"101286939|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"101286939|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"117390289|The hotel is quiet and I can sleep well there.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"117390289|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"117390289|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+},
+"120711221|The hotel is quiet and I can sleep well there.": {
+"relation": "none",
+"strength": 0.0,
+"raw": "Relation: none Strength: 0%"
+},
+"120711221|The hotel and its rooms are very clean.": {
+"relation": "support",
+"strength": 0.85,
+"raw": "Relation: support Strength: 85%"
+},
+"120711221|The hotel is well located, within walking distance of sights, restaurants and public transport.": {
+"relation": "support",
+"strength": 0.95,
+"raw": "Relation: support Strength: 95%"
+}
+}
