@@ -1,0 +1,44 @@
+% Scoring figure of project.ipynb (section 3): tectonic -X compile scoring.tex, then rendered to scoring.png
+\documentclass[border=4pt]{standalone}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\renewcommand{\familydefault}{\sfdefault}
+\tikzset{
+  box/.style={draw=#1!70!black, rounded corners=3pt, align=center, inner sep=5pt, fill=#1!14, minimum height=10mm},
+  box/.default=gray,
+  arg/.style={draw, circle, minimum size=12mm, inner sep=1pt, align=center, fill=white},
+  flow/.style={-{Stealth[length=2.4mm]}, thick},
+}
+\begin{document}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  % inputs
+  \node[box, text width=5.2cm, align=left] (rev) at (0, 1.0)
+    {\scriptsize\textbf{Review} (title and text)\\[1pt]\itshape ``\dots\ right down the street from this great restaurant
+     `Tasca'. The hotel is directly across from the T stop. Best sleep i ever had\dots''};
+  \node[box, text width=5.2cm, align=left] (claim) at (0, -1.0)
+    {\scriptsize\textbf{Claim}\\[1pt]\itshape ``The hotel satisfies the following criterion: close to public transport.''};
+  % two LLM calls
+  \node[box=orange] (sp) at (5.4, 1.0) {LLM, \textbf{support} prompt};
+  \node[box=orange] (ap) at (5.4, -1.0) {LLM, \textbf{attack} prompt};
+  \node[font=\small\ttfamily, right=5mm of sp] (sa) {Likelihood: 100\%};
+  \node[font=\small\ttfamily, right=6mm of ap] (aa) {Likelihood: 0\%};
+  \coordinate (in) at (2.9, 0);
+  \draw[thick] (rev.east) -- (in |- rev.east) -- (in |- claim.east) -- (claim.east);
+  \draw[flow] (in) -- ++(0.5, 0) |- (sp.west);
+  \draw[flow] (in) -- ++(0.5, 0) |- (ap.west);
+  \draw[flow] (sp) -- (sa);
+  \draw[flow] (ap) -- (aa);
+  % the two nodes of the review in the tree of (hotel, criterion)
+  \node[arg, draw=ForestGreen, text=ForestGreen] (s) at (12.6, 1.0) {\small $s_r$\\[-3pt]\small 1.0};
+  \node[arg, draw=BrickRed, text=BrickRed] (a) at (12.6, -1.0) {\small $a_r$\\[-3pt]\small 0.0};
+  \node[arg, fill=NavyBlue!10] (C) at (15.0, 0) {\scriptsize claim\\[-2pt]\scriptsize 0.5};
+  \draw[-{Stealth[length=2mm]}, thick, ForestGreen] (s) -- node[above, sloped, font=\scriptsize] {support} (C);
+  \draw[-{Stealth[length=2mm]}, thick, BrickRed] (a) -- node[below, sloped, font=\scriptsize] {attack} (C);
+  \draw[flow, dashed] (sa) -- (s);
+  \draw[flow, dashed] (aa) -- (a);
+  \begin{scope}[on background layer]
+    \node[box=NavyBlue, fit=(C)(s)(a), inner sep=6pt, label={[font=\scriptsize]below:tree of (hotel, criterion): 2 nodes per review}] {};
+  \end{scope}
+\end{tikzpicture}
+\end{document}

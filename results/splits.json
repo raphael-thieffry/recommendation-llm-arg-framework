@@ -1,0 +1,48 @@
+{
+ "Quiet hotel please, I need to sleep. Being near the subway is a must. Clean rooms are a bonus.": [
+  {
+   "criterion": "quiet environment",
+   "necessary": true,
+   "importance": "high"
+  },
+  {
+   "criterion": "near the subway",
+   "necessary": true,
+   "importance": "high"
+  },
+  {
+   "criterion": "clean rooms",
+   "necessary": false,
+   "importance": "low"
+  }
+ ],
+ "I don't care about breakfast, but the bed must be comfortable.": [
+  {
+   "criterion": "no specific requirement for breakfast",
+   "necessary": false,
+   "importance": "low"
+  },
+  {
+   "criterion": "a comfortable bed",
+   "necessary": true,
+   "importance": "high"
+  }
+ ],
+ "Under 150 dollars per night, pet-friendly, with a rooftop pool.": [
+  {
+   "criterion": "under 150 dollars per night",
+   "necessary": false,
+   "importance": "medium"
+  },
+  {
+   "criterion": "pet-friendly",
+   "necessary": false,
+   "importance": "medium"
+  },
+  {
+   "criterion": "a rooftop pool",
+   "necessary": false,
+   "importance": "medium"
+  }
+ ]
+}

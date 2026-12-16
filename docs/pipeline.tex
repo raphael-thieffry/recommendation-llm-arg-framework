@@ -1,0 +1,56 @@
+% Pipeline figure of project.ipynb: tectonic -X compile pipeline.tex, then rendered to pipeline.png
+\documentclass[border=4pt]{standalone}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\renewcommand{\familydefault}{\sfdefault}
+\tikzset{
+  box/.style={draw=#1!70!black, rounded corners=3pt, align=center, inner sep=5pt, fill=#1!14, minimum height=11mm},
+  box/.default=gray,
+  arg/.style={draw, circle, minimum size=6mm, inner sep=0pt, font=\scriptsize, fill=white},
+  flow/.style={-{Stealth[length=2.4mm]}, thick},
+  sub/.style={font=\scriptsize\itshape, text=black!70},
+}
+\begin{document}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  % lane labels
+  \node[font=\bfseries\small, text=orange!80!black, anchor=west] at (-1.1, 2.2) {LLM};
+  \node[font=\bfseries\small, text=NavyBlue, anchor=west] at (-1.1, -1.6) {Argumentation};
+  \begin{scope}[on background layer]
+    \fill[orange!5, rounded corners] (-1.3, 1.45) rectangle (17.3, 2.95);
+    \fill[NavyBlue!5, rounded corners] (-1.3, -3.75) rectangle (17.3, -0.0);
+  \end{scope}
+  % LLM lane
+  \node[box=orange] (split) at (3.0, 2.2) {Split the query\\[-1pt]{\scriptsize few-shot, temperature 0}};
+  \node[box=orange] (score) at (8.6, 2.2) {Score every review\\[-1pt]{\scriptsize support prompt $\cdot$ attack prompt}};
+  % data
+  \node[box] (query) at (0, 0.4) {User query\\[-1pt]{\scriptsize natural language}};
+  \node[box] (crit)  at (3.0, 0.4) {Criteria $C_1, \dots, C_N$\\[-1pt]{\scriptsize necessary? $\cdot$ importance}};
+  \node[box] (rev)   at (13.0, 2.2) {Reviews of each hotel\\[-1pt]{\scriptsize 20 per hotel, fixed seed}};
+  % argumentation lane: one QBAF per (hotel, criterion)
+  \node[arg, minimum size=9mm, fill=NavyBlue!10] (C) at (8.6, -1.0) {claim};
+  \foreach \x/\t/\c [count=\i] in {7.3/+/ForestGreen, 8.17/$-$/BrickRed, 9.03/+/ForestGreen, 9.9/$-$/BrickRed} {
+    \node[arg, draw=\c, text=\c] (r\i) at (\x, -2.3) {\t};
+    \draw[-{Stealth[length=1.6mm]}, \c, thick] (r\i) -- (C);
+  }
+  \node[font=\scriptsize, right=1pt of C] {0.5};
+  \node[align=center] (lab) at (5.75, -1.65) {QBAF per\\$(h_k, C_i)$};
+  \node[sub, below=0pt of r2, xshift=4.3mm] {review 1 \quad\quad review 2 \quad\ \dots};
+  \begin{scope}[on background layer]
+    \node[box=NavyBlue, fit=(lab)(C)(r1)(r4), inner sep=7pt, yshift=-1.5mm] (tree) {};
+  \end{scope}
+  \node[box=NavyBlue] (S) at (12.4, -1.6) {QE semantics\\[-1pt]$S_{ik}$};
+  \node[box=NavyBlue] (H) at (15.4, -1.6) {$H_k = D_k \cdot G_k$\\[-1pt]{\scriptsize weighted mean $\times$ gate}};
+  \node[box] (rank) at (15.4, 0.4) {Ranking of the hotels\\[-1pt]{\scriptsize + trees for the audit}};
+  % flow
+  \draw[flow] (query) |- (split);
+  \draw[flow] (split) -- (crit);
+  \draw[flow] (crit.east) -- (5.9, 0.4) |- (score.west);
+  \draw[flow] (rev) -- (score);
+  \draw[flow] (score) -- node[right, font=\scriptsize] {scores of the edges} (tree.north -| score);
+  \draw[flow] (tree.east |- S) -- (S);
+  \draw[flow] (S) -- (H);
+  \draw[flow] (H) -- (rank);
+  \draw[flow, dashed, orange!80!black] (crit.south) -- ++(0, -3.7) -| node[pos=0.3, above, font=\scriptsize] {labels: edited by the user, no new LLM call} (H.south);
+\end{tikzpicture}
+\end{document}
