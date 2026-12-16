@@ -1,0 +1,303 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,babel}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,urlcolor=NavyBlue]{hyperref}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\tikzset{
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, inner sep=4pt, fill=#1!12},
+  box/.default=gray,
+  arg/.style={draw, circle, minimum size=7mm, inner sep=1pt, font=\footnotesize, fill=#1!15},
+  arg/.default=gray,
+  flow/.style={-{Stealth[length=2mm]}, thick},
+  sup/.style={-{Stealth[length=2mm]}, thick, ForestGreen},
+  att/.style={-{Stealth[length=2mm]}, thick, BrickRed, dashed},
+}
+\newcommand{\choice}[1]{\textbf{Choice.} #1}
+\newcommand{\why}[1]{\textbf{Why.} #1}
+
+\title{Hotel recommendation with argumentation trees\\[2pt]\large Architecture and design choices}
+\author{ArgLLM project, \texttt{recommendation-llm-arg-framework}}
+\date{December 16, 2026}
+
+\begin{document}
+\maketitle
+
+\section{Overview}
+
+A traveller describes the hotel they want in one sentence. The system ranks the hotels of a city by how well their
+reviews argue that each criterion of the traveller is met, and every score can be audited as a quantitative
+bipolar argumentation framework (QBAF). The code reuses the ArgLLM labs: the QE semantics, the tree drawing,
+\texttt{call\_llm}, \texttt{parse\_likelihood} and the scoring prompts \texttt{S\_PROMPT} / \texttt{A\_PROMPT}.
+Data: TripAdvisor reviews of Li et al.\ (Kaggle \texttt{joebeachcapital/hotel-reviews}, 878\,561 reviews of 4\,333 hotels
+with aspect ratings), restricted to Boston. Model: \texttt{qwen3.5:9b} (the model of the labs) through ollama, temperature 0.
+
+\begin{center}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=6mm and 7mm]
+  \node[box=Orange] (q) {User query\\``quiet, close to\\public transport, \dots''};
+  \node[box=Plum, right=of q] (split) {LLM split\\(few-shot, $T=0$)};
+  \node[box=Orange, right=of split] (crit) {Criteria $C_1..C_N$\\necessary? importance?\\\textit{editable}};
+  \node[box=Plum, right=of crit] (score) {LLM scores every\\review twice per $C_i$:\\support $s_r$, attack $a_r$};
+  \node[box=NavyBlue, right=of score] (tree) {Tree per $(h_k, C_i)$\\QE $\Rightarrow S_{ik}$};
+  \node[box=NavyBlue, right=of tree] (agg) {$H_k = D_k \cdot G_k$};
+  \node[box=ForestGreen, right=of agg] (out) {Ranking\\$(H_k, S_{1k}..S_{Nk})$\\+ audit of each tree};
+  \node[box, above=6mm of score] (data) {69 Boston hotels\\20 reviews each (seed 0)};
+  \node[box, below=7mm of tree] (cache) {cache JSON\\(scores, trees)};
+  \draw[flow] (q) -- (split); \draw[flow] (split) -- (crit); \draw[flow] (crit) -- (score);
+  \draw[flow] (score) -- (tree); \draw[flow] (tree) -- (agg); \draw[flow] (agg) -- (out);
+  \draw[flow] (data) -- (score); \draw[flow, dashed] (score) -- (cache); \draw[flow, dashed] (tree) -- (cache);
+  \draw[flow, dashed, Orange] (crit.south) -- ++(0,-19mm) -| node[pos=0.25, below, font=\scriptsize]{labels edited: only the aggregation runs again} (agg.south);
+\end{tikzpicture}}
+\end{center}
+
+\section{From the query to the criteria}
+
+\choice{An LLM splits the query into criteria $C_1..C_N$. Each criterion is a short phrase that completes
+\emph{``The hotel satisfies the following criterion: \dots''}, with two labels: \emph{necessary} (yes/no) and
+\emph{importance} (low, medium, high). Defaults when the query says nothing: not necessary, medium.}
+
+\begin{itemize}
+  \item The prompt asks for a JSON list and gives three examples (few-shot). Necessary only if the query says the
+        criterion is required (\emph{must, need, essential, absolutely}); \emph{looking for, would like, would be a plus}
+        are not enough. Importance high if the traveller insists, low for a bonus.
+  \item Temperature 0: the same query always gives the same criteria, so the scores cached for these criteria are reused.
+  \item The decomposition is shown to the user, who can change the labels. The scores $S_{ik}$ do not depend on the
+        labels: only the aggregation runs again, without any LLM call. Changing the text of a criterion scores it.
+\end{itemize}
+
+\why{Without examples, the LLM marked ``quiet'' as necessary for \emph{``I'm looking for a quiet hotel''}.
+With them, the example query of the notebook gives:}
+
+\begin{center}\small
+\begin{tabular}{@{}p{8.6cm}lll@{}}
+\toprule
+\multicolumn{4}{@{}p{13.4cm}@{}}{Query: \emph{``I'm looking for a quiet hotel where I can sleep well. It must be close to public transport, and clean rooms would be nice.''}}\\
+\midrule
+Criterion & Necessary & Importance & Weight \\
+\midrule
+$C_1$ quiet environment & no & medium & 2 \\
+$C_2$ close to public transport & yes & high & 3 \\
+$C_3$ clean rooms & no & low & 1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Hotels and reviews}
+
+\choice{The 69 hotels of Boston with at least 100 English reviews. For each, 20 reviews of 30 to 200 words drawn at
+random with a fixed seed (0). Each review is given to the LLM as its title followed by its text.}
+
+\why{}
+\begin{itemize}
+  \item \textbf{Cost.} Each criterion needs two LLM calls per review: $69 \times 20 \times 2 = 2\,760$ calls, about
+        5.5 minutes (Section~\ref{sec:infra}). All the reviews of these hotels (about 30\,000) would take hours for every new query.
+  \item \textbf{Same number of reviews per hotel.} QE adds the strengths of the arguments (Section~\ref{sec:qe}): a hotel
+        with more reviews would get a more extreme score. With hundreds of reviews, QE saturates near 0 or 1 and many hotels tie.
+  \item \textbf{Fixed seed.} The sample, hence the ranking, is reproducible, and the cache is reused.
+\end{itemize}
+\textbf{Caution.} Twenty reviews may say nothing about a criterion ($S_{ik} = 0.5$ for that hotel), and the ranking depends
+on the sample: another seed may change it (to be measured, Section~\ref{sec:eval}). The sample is random, so it does not
+favour recent reviews. Boston is enough for the project: a second city would bring no new idea.
+
+\section{One argumentation tree per hotel and criterion}
+
+\choice{For hotel $h_k$ and criterion $C_i$, the claim is \emph{``The hotel satisfies the following criterion: $C_i$.''}
+with base score $\tau = 0.5$ (nothing is known a priori). Each review $r$ is scored twice against the claim:
+with the support prompt (score $s_r$) and with the attack prompt (score $a_r$). It becomes two children of the claim,
+a support node of base score $s_r$ and an attack node of base score $a_r$. One layer only.}
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm and 3mm]
+  \node[arg=NavyBlue, minimum size=12mm, font=\scriptsize, align=center] (C) {claim\\$\tau{=}0.5$};
+  \node[arg=ForestGreen, below left=12mm and 40mm of C] (s1) {$s_1$};
+  \node[arg=BrickRed, right=of s1] (a1) {$a_1$};
+  \node[arg=ForestGreen, right=8mm of a1] (s2) {$s_2$};
+  \node[arg=BrickRed, right=of s2] (a2) {$a_2$};
+  \node[right=8mm of a2, font=\small] (dots) {\dots};
+  \node[arg=ForestGreen, right=8mm of dots] (s20) {$s_{20}$};
+  \node[arg=BrickRed, right=of s20] (a20) {$a_{20}$};
+  \foreach \n in {s1,s2,s20} \draw[sup] (\n) -- (C);
+  \foreach \n in {a1,a2,a20} \draw[att] (\n) -- (C);
+  \node[draw, dashed, rounded corners, fit=(s1)(a1), inner sep=2pt, label={[font=\scriptsize]below:review 1}] {};
+  \node[draw, dashed, rounded corners, fit=(s2)(a2), inner sep=2pt, label={[font=\scriptsize]below:review 2}] {};
+  \node[draw, dashed, rounded corners, fit=(s20)(a20), inner sep=2pt, label={[font=\scriptsize]below:review 20}] {};
+  \node[right=12mm of C, font=\small, align=left] {QE $\Rightarrow S_{ik}$\\an unrelated review: $s_r = a_r = 0$, no effect};
+\end{tikzpicture}
+\end{center}
+
+\why{}
+\begin{itemize}
+  \item \textbf{Two nodes per review.} The support and the attack are judged separately: a review that praises one point
+        and complains about another can do both; an unrelated review gets 0 twice and has no effect on the claim.
+  \item \textbf{The whole review is scored against the claim}, without extracting sentences or aspects first: one step
+        and one source of error less.
+  \item \textbf{No hotel name in the prompts.} The reviews are those of the hotel (we know it from the dataset); a name
+        could bring in what the LLM already thinks of the hotel.
+  \item \textbf{Score reading as in the labs}: the answer \emph{``Likelihood: XX\%''} at temperature 0, read by
+        \texttt{parse\_likelihood}. Expected scores from the token probabilities are left as a bonus.
+\end{itemize}
+
+\subsection*{Prompts}
+
+The prompts are the lab prompts \texttt{S\_PROMPT} and \texttt{A\_PROMPT} (\emph{argument} = the review,
+\emph{statement} = the claim). Measured on the data, the lab prompts often give the same review 100\% as a support
+\emph{and} as an attack: their answer line asks how likely the argument is \emph{valid}, and the LLM rates whether the
+review is sound and relevant, not which side it takes. The two scores then cancel out in QE. Variants tested (pairs = (review, criterion); a pair is
+\emph{contradictory} when $s_r \ge 0.5$ and $a_r \ge 0.5$):
+
+\begin{center}\small
+\begin{tabular}{@{}p{8.3cm}rrr@{}}
+\toprule
+Prompts & Pairs & Non-zero & Contradictory \\
+\midrule
+Lab prompts + ``unrelated $\Rightarrow$ 0\%'' (first run, 69 hotels, interrupted) & 2\,370 & 952 & 580 (61\%) \\
+(c) + ``if the argument refutes [supports] the statement, answer 0\%'' & 240 & 91 & 53 (58\%) \\
+(b) answer line: ``likelihood that the argument supports [refutes] the statement'' & 240 & 84 & 14 (17\%) \\
+(b) + (c) & 240 & 89 & 9 (10\%) \\
+\bottomrule
+\end{tabular}
+\end{center}
+The last three rows use the same 4 hotels (20 reviews, 3 criteria). Adding a sentence is not enough: the answer line
+of the prompt must name the direction.
+
+\choice{(b)+(c). Three changes to each lab prompt: before the answer format, \emph{``If the argument is unrelated to the
+statement, answer 0\%.''} and \emph{``If the argument refutes [supports] the statement, answer 0\%.''} in the support
+[attack] prompt; the answer line asks for \emph{``the likelihood that the considered argument supports [refutes] the
+statement''} instead of \emph{``\dots is valid''}.}
+
+\section{Criterion score: QE semantics}\label{sec:qe}
+
+\choice{The final score of the claim under the QE semantics of the lab is the score of the pair: $S_{ik}$.}
+With $\tau = 0.5$ and leaves whose final score is their base score:
+\[
+  E_{ik} = \sum_r s_r - \sum_r a_r, \qquad h(x) = \frac{x^2}{1+x^2}, \qquad
+  S_{ik} = \begin{cases} 0.5 + 0.5\,h(E_{ik}) & \text{if } E_{ik} \ge 0,\\ 0.5 - 0.5\,h(-E_{ik}) & \text{if } E_{ik} < 0.\end{cases}
+\]
+
+\why{With DF-QuAD a single strong support can outweigh many attacks: one support at 0.95 against five attacks at 0.4
+gives $v_s = 0.95 > v_a = 1 - 0.6^5 = 0.92$ and a claim at 0.51. QE adds the strengths: $E = 0.95 - 2.0 = -1.05$ and the
+claim ends at 0.24.} The price is that QE grows with the number of arguments, hence the fixed number of reviews per hotel.
+
+\section{Hotel score}
+
+\choice{With weights $w_i$ from the importance (low 1, medium 2, high 3), $\gamma_i = 1$ if $C_i$ is necessary
+and 0 otherwise, and a threshold $t = 0.5$:}
+\[
+  D_k = \frac{\sum_i w_i\, S_{ik}}{\sum_i w_i}, \qquad
+  G_k = \prod_i \min\!\left(1, \frac{S_{ik}}{t}\right)^{\gamma_i}, \qquad
+  H_k = D_k \cdot G_k .
+\]
+Hotels are sorted by $H_k$.
+
+\why{A weighted mean alone is compensatory: a very quiet hotel can make up for a bad location, which a
+\emph{necessary} location must not allow.}
+\begin{itemize}
+  \item No necessary criterion: $G_k = 1$ and $H_k$ is the weighted mean.
+  \item Evidence against a necessary criterion ($S_{ik} < t$) cuts $H_k$ in proportion; $S_{ik} \to 0$ vetoes the hotel,
+        whatever the other criteria.
+  \item A criterion no review talks about ($S_{ik} = 0.5$) is not penalised: absence of evidence is not evidence against.
+  \item Above $t$, a necessary criterion still counts in $D_k$: a better location still ranks higher.
+\end{itemize}
+
+\begin{center}\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Hotel & quiet & clean & location (necessary) & $D_k$ & $G_k$ & $H_k$ \\
+\midrule
+A & 0.9 & 0.9 & 0.2 & 0.667 & $0.2/0.5 = 0.4$ & 0.267 \\
+B & 0.6 & 0.6 & 0.7 & 0.633 & 1 & 0.633 \\
+C & 0.6 & 0.6 & 0.5 (no review) & 0.567 & 1 & 0.567 \\
+\bottomrule
+\multicolumn{7}{@{}l}{\footnotesize Equal weights. The weighted mean alone ranks A $>$ B $>$ C; $H_k$ ranks B $>$ C $>$ A.}
+\end{tabular}
+\end{center}
+
+\textbf{Sources.} The gate is a one-sided desirability function (Derringer \& Suich, \emph{J.\ Quality Technology}, 1980)
+with lower limit 0, target $t$ and shape $\gamma_i$. ``Screen on the must-haves, then trade off the rest'' is the
+conjunctive-compensatory model of decision theory (Gilbride \& Allenby, \emph{Marketing Science}, 2004), here in a soft
+form. A mandatory criterion counting both in the gate and in the mean follows the conjunctive partial absorption of LSP
+(Dujmović, \emph{Soft Computing Evaluation Logic}, 2018). The exact combination is ours.
+
+\section{What the user sees}
+
+\begin{itemize}
+  \item The decomposition of the query (criteria, necessity, importance), with the labels editable.
+  \item The ranking: hotel, $H_k$ and the $S_{ik}$ (top 10 in the notebook). $D_k$ and $G_k$ are shown during development only.
+  \item The audit of any $S_{ik}$: the tree drawn with the lab's \texttt{viz} (nodes with a score $> 0$; the others do not
+        change $S_{ik}$) and the list of the reviews with their support and attack scores. All evaluated trees are
+        saved in \texttt{results/trees.json}.
+\end{itemize}
+
+\section{Implementation}\label{sec:infra}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+\texttt{project.ipynb} & The pipeline step by step, laid out as slides (presets to adjust) \\
+\texttt{reco\_args.py} & LLM servers, query splitting, review scoring, trees and QE, aggregation, audit \\
+\texttt{argllm.py} & Code of lab 4, reused as is: DF-QuAD, QE, \texttt{viz}, ollama, \texttt{call\_llm}, \texttt{parse\_likelihood}, prompts \\
+\texttt{hotels.py} & Data: hotels, reviews of a city (cached as parquet), sampling \\
+\texttt{results/} & \texttt{scores\_<model>\_<prompts id>.json}: one entry per (review, criterion, relation); \texttt{trees.json} \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{Cache.} The key of a score is (review, criterion text, relation), in a file named after the model and a hash of
+the prompts: a new prompt never reuses old scores. A failed call is retried three times, then left out of the cache and
+reported.
+
+\textbf{Parallel LLM calls.} On the 4 V100 of the lab, one ollama server per GPU (ports 11434--11437), 16 requests at a
+time each, and a copy of the model limited to 4 CPU threads per server (same weights, model \texttt{qwen3.5:9b-t4}).
+With one GPU or none, the code falls back to the single default server of the labs. Measured throughput (scoring prompts
+of about 340 tokens, answers of 7 tokens):
+
+\begin{center}\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Configuration & Calls/s \\
+\midrule
+1 server per GPU, 1 to 16 parallel requests, default threads (48 per server) & 4.4--5.6 \\
+3 or 4 servers per GPU, default threads & 4.4--4.5 \\
+4 servers per GPU, 2 requests, 2 threads & 7.9 \\
+2 servers per GPU, 8 requests, 4 threads & 8.3 \\
+1 server per GPU, 16 requests, 4 threads (\textbf{used}; 8.4--8.9 on full runs) & 9.3 \\
+\bottomrule
+\end{tabular}
+\end{center}
+By default each server starts 48 CPU threads; several servers then exceed the 46 cores and slow each other down.
+The GPUs stay at about 40\% use: the limit is on the CPU side of ollama with this model, not the GPU memory.
+
+\section{Evaluation: ideas, not implemented}\label{sec:eval}
+
+\begin{itemize}
+  \item \textbf{Ground truth from the TripAdvisor ratings.} For queries whose criteria all have an aspect rating
+        (sleep quality, cleanliness, location, value, rooms, service), apply the same $H_k$ to the true ratings
+        (normalised) and compare the rankings (Spearman, NDCG@5).
+  \item \textbf{Per criterion}: correlation between $S_{ik}$ and the matching aspect rating.
+  \item \textbf{Necessity}: number of hotels in the top 5 whose true rating on a necessary criterion is below the threshold.
+  \item \textbf{Ablations}: QE vs DF-QuAD, with or without the gate, number of reviews per hotel, other seeds, prompt variants.
+  \item \textbf{Query splitting}: a dozen hand-written queries with the expected criteria and labels.
+  \item \textbf{Manual audit} of a sample of (review, claim) judgements: unrelated $\Rightarrow$ 0? right relation?
+  \item \textbf{Baseline}: ranking by the overall rating.
+\end{itemize}
+
+\section{Limits and open points}
+
+\begin{itemize}
+  \item The sample of 20 reviews per hotel: missing evidence, dependence on the seed.
+  \item The LLM judgements are noisy: contradictory pairs remain (10\% with the best prompts measured), and the labels
+        of the query split can be wrong (the user can fix them).
+  \item Every new criterion costs about 2\,760 LLM calls (5.5 minutes on 4 V100).
+  \item Bonus: widgets to edit the labels; expected scores from the token probabilities.
+\end{itemize}
+
+\end{document}

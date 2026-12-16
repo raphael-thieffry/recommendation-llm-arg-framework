@@ -1,259 +1,300 @@
 """
-Approach 1: reviews as arguments.
+Hotel recommendation with argumentation trees: the pipeline of project.ipynb.
 
-For every hotel h and every criterion c of the traveller, the claim is "hotel h satisfies criterion c".
-Each review of h is an argument: the LLM says whether it supports the claim, attacks it, or says nothing about it,
-and how strong this evidence is. A gradual semantics (DF-QuAD or QE) on the tree gives the final score sigma(h, c);
-hotels are ranked by it, and several criteria are fused into one score.
+1. An LLM splits the user's query into criteria C_1..C_N, each with a necessity (yes/no) and an importance.
+2. For every hotel h_k and criterion C_i, the claim "The hotel satisfies the following criterion: C_i" (base score 0.5).
+3. Every review of the hotel is scored twice against the claim, with the lab prompts S_PROMPT (support) and
+   A_PROMPT (attack); 0 if the review is unrelated. It becomes two nodes under the claim.
+4. QE semantics on the tree: final score of the claim = S_ik.
+5. Hotel score H_k = D_k * G_k (weighted mean of the S_ik, gate on the necessary criteria); hotels sorted by H_k.
 
-Every LLM judgement is cached in results/stances/ (one JSON file per model and method), so a notebook can be rerun
-without calling the LLM again.
+LLM answers are cached in results/scores_<model>_<prompts id>.json, the evaluated trees of the last run in results/trees.json.
 """
 
+import hashlib
 import json
-import math
+import os
 import re
+import subprocess
+import tempfile
+import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 import pandas as pd
+from openai import OpenAI
 
 import argllm as A
 import hotels as H
 
-RESULTS_DIR = Path(__file__).resolve().parent / "results" / "stances"
-
-STANCE_PROMPT = """A traveller is looking for a hotel and has this criterion:
-"{criterion}"
-
-Here is a review of one hotel:
-\"\"\"{review}\"\"\"
-
-Does this review give evidence about whether this hotel satisfies the criterion?
-- support: the review gives evidence that the hotel SATISFIES the criterion;
-- attack: the review gives evidence that the hotel does NOT satisfy the criterion;
-- none: the review says nothing about this criterion.
-Then rate the strength of this evidence, from 0% (no evidence) to 100% (explicit, detailed and unambiguous).
-
-Answer exactly in this format, without anything else:
-Relation: support, attack or none
-Strength: XX%"""
-
-RELATIONS = ("support", "attack", "none")
-
-
-SPLIT_PROMPT = """A traveller describes the hotel they want:
-"{query}"
-
-List the distinct criteria in this request, one per line, each written as a short sentence starting with
-"The hotel" (for example: The hotel is quiet and I can sleep well there.). Do not add criteria that are not asked.
-Answer with the list only."""
-
-
-def split_query(query, model=None):
-    """Criteria of a free-text request, as {"c1": sentence, ...} (LLM query decomposition, see Korikov et al. 2024).
-    Use the returned dict as `criteria` in score_stances."""
-    content = A.call_llm(SPLIT_PROMPT.format(query=query), model=model, max_tokens=200).choices[0].message.content or ""
-    lines = [l.strip(" -*0123456789.\t") for l in content.splitlines()]
-    return {f"c{i}": l for i, l in enumerate((l for l in lines if l.lower().startswith("the hotel")), start=1)}
-
+RESULTS_DIR = H.PROJECT_DIR / "results"
+TREES_FILE = RESULTS_DIR / "trees.json"
 
 # ---------------------------------------------------------------------------------------------------------------
-# One review, one criterion
+# LLM servers: one ollama server per GPU when there are several GPUs
 # ---------------------------------------------------------------------------------------------------------------
-
-def parse_stance(content):
-    """'Relation: attack\\nStrength: 80%' -> ("attack", 0.8). Relation "none" always has strength 0."""
-    m = re.search(r"Relation:\s*\**\s*(support|attack|none)", content, flags=re.I)
-    if not m:
-        raise ValueError(f"No relation in the answer: {content!r}")
-    relation = m.group(1).lower()
-    if relation == "none":
-        return relation, 0.0
-    s = re.search(r"Strength:\s*\**\s*(\d+(?:\.\d+)?)\s*%", content, flags=re.I)
-    strength = float(s.group(1)) / 100 if s else A.parse_likelihood(content)
-    return relation, min(max(strength, 0.0), 1.0)
+PORT0 = 11434
+SLOTS_PER_GPU = 16       # requests processed together by one server
+THREADS_PER_SERVER = 4   # ollama's default (48 CPU threads per server) makes several servers choke the CPU
+# Measured on 4 x V100 with qwen3.5:9b: 4.4 calls/s with the defaults, 9.3 calls/s with these settings.
 
 
-def relation_probs(prompt, model=None):
-    """Probabilities of support / attack / none as the first word after 'Relation: ' (normalised over the three)."""
-    probs = dict.fromkeys(RELATIONS, 0.0)
-    for tok, p in A.next_token_probs(prompt, "Relation: ", model).items():
-        word = tok.strip().strip("*").lower()
-        for rel in RELATIONS:
-            if word and rel.startswith(word[:3]) and len(word) >= 2:
-                probs[rel] += p
+def gpu_count():
+    try:
+        out = subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True, timeout=10).stdout
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    return sum(line.startswith("GPU ") for line in out.splitlines())
+
+
+def _alive(port):
+    try:
+        with urllib.request.urlopen(f"http://localhost:{port}/api/tags", timeout=2) as r:
+            return {m["name"] for m in json.load(r)["models"]}
+    except OSError:
+        return None
+
+
+def start_llm(model="qwen3.5:9b"):
+    """Start the LLM servers and return (clients, model name to use).
+    Several GPUs: one ollama server per GPU (ports 11434, 11435, ...), SLOTS_PER_GPU parallel requests each, and a
+    copy of `model` limited to THREADS_PER_SERVER CPU threads (same weights, only the name changes: "<model>-t4").
+    One GPU or none: the lab's default server (A.ensure_ollama) and `model` unchanged."""
+    n = gpu_count()
+    if n < 2:
+        A.ensure_ollama([model])
+        return [A.connect(model=model)], model
+    exe = os.path.expanduser("~/.local/bin/ollama")
+    for g in range(n):
+        port = PORT0 + g
+        if _alive(port) is None:
+            env = {**os.environ, "CUDA_VISIBLE_DEVICES": str(g), "OLLAMA_HOST": f"127.0.0.1:{port}",
+                   "OLLAMA_NUM_PARALLEL": str(SLOTS_PER_GPU), "OLLAMA_KEEP_ALIVE": "1h",
+                   "OLLAMA_CONTEXT_LENGTH": "4096", "OLLAMA_MAX_LOADED_MODELS": "1"}
+            log = open(os.path.expanduser(f"~/ollama-gpu{g}.log"), "a")
+            subprocess.Popen([exe, "serve"], stdout=log, stderr=log, stdin=subprocess.DEVNULL,
+                             start_new_session=True, env=env)
+    for g in range(n):
+        for _ in range(60):
+            if _alive(PORT0 + g) is not None:
                 break
-    total = sum(probs.values())
-    return {r: p / total for r, p in probs.items()} if total else probs
-
-
-def review_stance(review, criterion, model=None, method="greedy", eps=0.02):
-    """Relation and strength of one review for one criterion.
-
-    method "greedy": the answer the model writes (one call).
-    method "expected": P(relation) from the token probabilities, then the expected strength given the most likely
-    of support / attack (pruned exploration of the digits, see argllm.score_distribution); the argument's strength
-    is P(relation) * E[strength | relation], so a review the model hesitates to call relevant stays weak.
-    Returns a dict: relation, strength (+ raw answer or probabilities)."""
-    prompt = STANCE_PROMPT.format(criterion=criterion, review=review)
-    if method == "greedy":
-        content = A.llm_text(A.call_llm(prompt, model=model, max_tokens=24))
-        relation, strength = parse_stance(content)
-        return {"relation": relation, "strength": strength, "raw": content}
-    if method == "expected":
-        probs = relation_probs(prompt, model)
-        relation = max(("support", "attack"), key=probs.get)
-        if probs["none"] >= max(probs["support"], probs["attack"]) and probs["none"] > 0.9:
-            return {"relation": "none", "strength": 0.0, "probs": probs}
-        e, dist, mass = A.expected_likelihood(prompt, model=model, prefix=f"Relation: {relation}\nStrength: ", eps=eps)
-        return {"relation": relation, "strength": probs[relation] * e, "probs": probs, "e_strength": e, "mass": mass}
-    raise ValueError('method must be "greedy" or "expected"')
+            time.sleep(1)
+        else:
+            raise RuntimeError(f"ollama server of GPU {g} does not answer: see ~/ollama-gpu{g}.log")
+    fast = f"{model}-t{THREADS_PER_SERVER}"
+    if fast not in _alive(PORT0):
+        with tempfile.NamedTemporaryFile("w", suffix=".Modelfile", delete=False) as f:
+            f.write(f"FROM {model}\nPARAMETER num_thread {THREADS_PER_SERVER}\n")
+        subprocess.run([exe, "create", fast, "-f", f.name], check=True, capture_output=True,
+                       env={**os.environ, "OLLAMA_HOST": f"127.0.0.1:{PORT0}"})
+        os.unlink(f.name)
+    clients = [OpenAI(base_url=f"http://localhost:{PORT0 + g}/v1", api_key="ollama") for g in range(n)]
+    A.client, A.MODEL = clients[0], fast
+    print(f"{n} GPUs: {n} ollama servers (ports {PORT0}-{PORT0 + n - 1}), model {fast}")
+    return clients, fast
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Many reviews x criteria, cached and in parallel
+# 1. Query -> criteria
 # ---------------------------------------------------------------------------------------------------------------
+IMPORTANCE_WEIGHTS = {"low": 1, "medium": 2, "high": 3}
 
-def _cache_path(model, method):
-    return RESULTS_DIR / f'{(model or A.DEFAULT_MODEL).replace(":", "_").replace("/", "_")}__{method}.json'
+SPLIT_PROMPT = """A traveller describes the hotel they are looking for. Split the request into separate criteria,
+one per aspect of the hotel the traveller cares about. For each criterion give:
+- "criterion": a short phrase that completes the sentence "The hotel satisfies the following criterion: ...";
+- "necessary": true only if the traveller says the criterion is required ("must", "need", "essential",
+  "absolutely", "non-negotiable"); "looking for", "would like" or "would be a plus" are not enough: false;
+- "importance": "high" if the traveller insists on it ("really", "above all", "very important", "essential"),
+  "low" if it is a bonus ("would be a plus", "if possible", "nice to have"), "medium" otherwise.
+Answer with a JSON list only.
+
+Request: "We would like a hotel with a nice breakfast, and the room absolutely needs to be big enough for a family of four."
+Answer: [{{"criterion": "a good breakfast", "necessary": false, "importance": "medium"}}, {{"criterion": "rooms large enough for a family of four", "necessary": true, "importance": "medium"}}]
+
+Request: "Looking for a cheap place near the convention center. Friendly staff would be a plus."
+Answer: [{{"criterion": "low prices", "necessary": false, "importance": "medium"}}, {{"criterion": "close to the convention center", "necessary": false, "importance": "medium"}}, {{"criterion": "friendly staff", "necessary": false, "importance": "low"}}]
+
+Request: "Free parking is essential for me, and above all I want a comfortable bed."
+Answer: [{{"criterion": "free parking", "necessary": true, "importance": "high"}}, {{"criterion": "a comfortable bed", "necessary": false, "importance": "high"}}]
+
+Request: "{query}"
+Answer:"""
 
 
-def score_stances(reviews, criteria, model=None, method="greedy", workers=4, quiet=False):
-    """Stance of every review (rows of `reviews`, from hotels.sample_reviews) for every criterion
-    (keys of hotels.CRITERIA, or {key: text}). Cached in results/stances/<model>__<method>.json.
-    Returns a long DataFrame: review_id, hotel_id, criterion, relation, strength."""
-    criteria = {c: H.CRITERIA[c]["text"] for c in criteria} if not isinstance(criteria, dict) else criteria
-    path = _cache_path(model, method)
+def split_query(query):
+    """Criteria of the query: [{"criterion", "necessary", "importance"}, ...] (temperature 0: same query, same
+    criteria, so the cached scores are reused)."""
+    content = A.call_llm(SPLIT_PROMPT.format(query=query), temperature=0).choices[0].message.content
+    found = re.search(r"\[.*\]", content or "", flags=re.S)
+    if not found:
+        raise ValueError(f"No JSON list in the answer: {content!r}")
+    criteria = []
+    for c in json.loads(found.group(0)):
+        necessary = c.get("necessary", False)
+        importance = str(c.get("importance", "medium")).lower()
+        criteria.append({
+            "criterion": str(c["criterion"]).strip().rstrip("."),
+            "necessary": necessary if isinstance(necessary, bool) else str(necessary).lower() in ("true", "yes"),
+            "importance": importance if importance in IMPORTANCE_WEIGHTS else "medium",
+        })
+    return criteria
+
+
+def criteria_table(criteria):
+    """The decomposition of the query, as shown to the user (index i = criterion C_i)."""
+    df = pd.DataFrame(criteria)
+    df["weight"] = df["importance"].map(IMPORTANCE_WEIGHTS)
+    df.index = [f"C{i + 1}" for i in range(len(df))]
+    return df
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# 2-3. Claims, and the scores of the reviews
+# ---------------------------------------------------------------------------------------------------------------
+CLAIM_TEMPLATE = "The hotel satisfies the following criterion: {criterion}."
+# The lab prompts, adapted. Their answer line asked how likely the argument is "valid": the LLM then rated whether the
+# review is sound, not which side it takes, and often gave the same review 100% as a support AND as an attack
+# (61% of the non-zero pairs). Now the answer line names the direction, and two sentences send unrelated or opposite
+# reviews to 0% (10% of contradictory pairs left; see docs/architecture.pdf).
+UNRELATED = "If the argument is unrelated to the statement, answer 0%."
+IF_REFUTES = "If the argument refutes the statement, answer 0%."
+IF_SUPPORTS = "If the argument supports the statement, answer 0%."
+VALID = "that the considered argument is valid"
+S_PROMPT = (A.S_PROMPT.replace("Please respond", f"{UNRELATED} {IF_REFUTES} Please respond")
+            .replace(VALID, "that the considered argument supports the statement"))
+A_PROMPT = (A.A_PROMPT.replace("Please respond", f"{UNRELATED} {IF_SUPPORTS} Please respond")
+            .replace(VALID, "that the considered argument refutes the statement"))
+assert IF_REFUTES in S_PROMPT and IF_SUPPORTS in A_PROMPT and VALID not in S_PROMPT + A_PROMPT
+
+
+def claim_text(criterion):
+    return CLAIM_TEMPLATE.format(criterion=criterion)
+
+
+# The cache file depends on the model and on the prompts: changing a prompt starts a new cache
+PROMPTS_ID = hashlib.sha1((S_PROMPT + A_PROMPT + CLAIM_TEMPLATE).encode()).hexdigest()[:8]
+
+
+def scores_file(model):
+    return RESULTS_DIR / f"scores_{model.replace(':', '_').replace('/', '_')}_{PROMPTS_ID}.json"
+
+
+def score_reviews(reviews, criteria, clients, model, cache_model="qwen3.5:9b", tries=3):
+    """Support and attack score of every review (rows of `reviews`) for every criterion.
+    Cached in results/scores_<cache_model>_<PROMPTS_ID>.json under "review_id|criterion|support" (or attack).
+    Returns {(review_id, criterion, relation): score}."""
+    path = scores_file(cache_model)
     cache = json.loads(path.read_text()) if path.exists() else {}
+    texts = [c["criterion"] for c in criteria]
     jobs = []
     for _, row in reviews.iterrows():
-        for key, text in criteria.items():
-            k = f'{row["review_id"]}|{text}'
-            if k not in cache:
-                jobs.append((k, H.review_text(row), text))
-    if jobs and not quiet:
-        print(f"{len(jobs)} LLM judgements to compute ({model or A.DEFAULT_MODEL}, {method}), "
-              f"{len(reviews) * len(criteria) - len(jobs)} cached")
+        for text in texts:
+            for relation, template in (("support", S_PROMPT), ("attack", A_PROMPT)):
+                key = f'{row["review_id"]}|{text}|{relation}'
+                if key not in cache:
+                    jobs.append((key, template.format(argument=H.review_text(row), claim=claim_text(text))))
+    n_calls = len(reviews) * len(texts) * 2
+    print(f"{n_calls} scores needed, {n_calls - len(jobs)} cached, {len(jobs)} LLM calls to make")
 
     def run(job):
-        k, review, text = job
-        try:
-            return k, review_stance(review, text, model=model, method=method)
-        except Exception as e:  # server down or unreadable answer: no evidence for now, reported below
-            return k, {"relation": "none", "strength": 0.0, "error": f"{type(e).__name__}: {e}"}
+        j, (key, prompt) = job
+        for attempt in range(tries):
+            try:
+                content = A.call_llm(prompt, model=model, llm_client=clients[j % len(clients)]).choices[0].message.content
+                return key, {"score": A.parse_likelihood(content or ""), "raw": content}
+            except Exception as e:  # server error or no percentage in the answer
+                error = f"{type(e).__name__}: {e}"
+        return key, {"error": error}
 
     errors = {}
     if jobs:
-        RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+        RESULTS_DIR.mkdir(exist_ok=True)
+        t0 = time.time()
+        workers = len(clients) * SLOTS_PER_GPU if len(clients) > 1 else 4
         with ThreadPoolExecutor(workers) as pool:
-            for n, (k, res) in enumerate(pool.map(run, jobs), start=1):
-                if "error" in res:  # not cached: computed again next time
-                    errors[k] = res
-                    continue
-                cache[k] = res
-                if n % 50 == 0:
+            for n, (key, res) in enumerate(pool.map(run, enumerate(jobs)), start=1):
+                if "error" in res:
+                    errors[key] = res["error"]
+                else:
+                    cache[key] = res
+                if n % 500 == 0 or n == len(jobs):
                     path.write_text(json.dumps(cache, indent=0, ensure_ascii=False))
-                    if not quiet:
-                        print(f"  {n}/{len(jobs)}")
-        path.write_text(json.dumps(cache, indent=0, ensure_ascii=False))
-        if errors:
-            print(f"WARNING: {len(errors)} judgements failed (e.g. {next(iter(errors.values()))['error']!r}); "
-                  "they count as 'none' here and are not cached: run again to retry")
-    rows = []
-    for _, row in reviews.iterrows():
-        for key, text in criteria.items():
-            k = f'{row["review_id"]}|{text}'
-            res = cache.get(k) or errors[k]
-            rows.append({"review_id": row["review_id"], "hotel_id": row["hotel_id"], "criterion": key,
-                         "relation": res["relation"], "strength": res["strength"], "error": res.get("error")})
-    return pd.DataFrame(rows)
+                    rate = n / (time.time() - t0)
+                    print(f"  {n}/{len(jobs)} ({rate:.1f} calls/s, {(len(jobs) - n) / rate / 60:.1f} min left)")
+    if errors:
+        raise RuntimeError(f"{len(errors)} calls failed (not cached, run the cell again to retry), "
+                           f"e.g. {next(iter(errors.items()))}")
+    return {(r, t, rel): cache[f"{r}|{t}|{rel}"]["score"]
+            for r in reviews["review_id"].astype(str) for t in texts for rel in ("support", "attack")}
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Trees, scores per criterion, fusion of criteria, ranking
+# 4. One tree per (hotel, criterion), QE semantics
 # ---------------------------------------------------------------------------------------------------------------
-
-def hotel_tree(stances, reviews, hotel_id, criterion, keep_none=False):
-    """Tree of the claim "hotel satisfies criterion": one child per review (support / attack, score = strength).
-    Reviews judged "none" are left out (strength 0: no effect on DF-QuAD or QE), unless keep_none."""
-    text = H.CRITERIA[criterion]["text"] if criterion in H.CRITERIA else criterion
-    name = reviews.loc[reviews["hotel_id"] == hotel_id, "hotel"].iloc[0]
-    nodes = [{"id": "C", "parent": None, "type": "claim", "score": 0.5, "text": f"{name}: {text}"}]
-    by_id = reviews.set_index("review_id")
-    st = stances[(stances["hotel_id"] == hotel_id) & (stances["criterion"] == criterion)]
-    for i, row in enumerate(st.itertuples(), start=1):
-        if row.relation == "none" and not keep_none:
-            continue
-        nodes.append({"id": f"R{i}", "parent": "C", "type": "attack" if row.relation == "attack" else "support",
-                      "score": float(row.strength), "text": H.review_text(by_id.loc[row.review_id]),
-                      "review_id": int(row.review_id)})
+def build_tree(hotel_reviews, criterion, scores):
+    """Claim C (base score 0.5) with two children per review: S<j> (support) and A<j> (attack); evaluated with QE."""
+    nodes = [{"id": "C", "parent": None, "type": "claim", "score": 0.5, "text": claim_text(criterion)}]
+    for j, (_, row) in enumerate(hotel_reviews.iterrows(), start=1):
+        rid = str(row["review_id"])
+        for prefix, relation in (("S", "support"), ("A", "attack")):
+            nodes.append({"id": f"{prefix}{j}", "parent": "C", "type": relation,
+                          "score": scores[(rid, criterion, relation)], "text": H.review_text(row), "review_id": rid})
+    A.qe(nodes, mode="base")
     return nodes
 
 
-def criterion_scores(stances, reviews, mode="base"):
-    """Score of every (hotel, criterion): DF-QuAD and QE on the hotel's tree, plus simple baselines on the same
-    judgements: mean signed strength over all its reviews ("late fusion": none counts 0), and counts."""
-    rows = []
-    for (hotel_id, criterion), st in stances.groupby(["hotel_id", "criterion"]):
-        tree = hotel_tree(stances, reviews, hotel_id, criterion)
-        signed = st["strength"].where(st["relation"] == "support", -st["strength"]).where(st["relation"] != "none", 0.0)
-        rows.append({"hotel_id": hotel_id, "criterion": criterion,
-                     "dfquad": A.dfquad(tree, mode=mode), "qe": A.qe(tree, mode=mode),
-                     "mean_signed": signed.mean(),
-                     "n_support": int((st["relation"] == "support").sum()),
-                     "n_attack": int((st["relation"] == "attack").sum()),
-                     "n_none": int((st["relation"] == "none").sum())})
-    return pd.DataFrame(rows).set_index(["hotel_id", "criterion"])
+def claim_scores(reviews, criteria, scores):
+    """S_ik for every hotel (rows) and criterion (columns C1..CN), and the evaluated trees
+    {"<hotel_id>|<criterion>": nodes}, also saved in results/trees.json for the audit."""
+    S, trees = {}, {}
+    for hotel_id, hotel_reviews in reviews.groupby("hotel_id"):
+        for i, c in enumerate(criteria, start=1):
+            nodes = build_tree(hotel_reviews, c["criterion"], scores)
+            trees[f'{hotel_id}|{c["criterion"]}'] = nodes
+            S.setdefault(f"C{i}", {})[hotel_id] = nodes[0]["final"]
+    RESULTS_DIR.mkdir(exist_ok=True)
+    TREES_FILE.write_text(json.dumps(trees, indent=0, ensure_ascii=False))
+    return pd.DataFrame(S).rename_axis("hotel_id"), trees
 
 
-def combine_criteria(scores, criteria, column="dfquad", method="mean", weights=None, semantics="dfquad"):
-    """One score per hotel for several criteria, from scores[column] (criterion_scores).
-    method: "mean" (weighted by `weights`), "gmean", "min", or "tree": a second-level tree "the hotel suits the
-    traveller" (tau = 0.5) whose children are the criteria: a criterion with sigma > 0.5 supports it with strength
-    2*sigma - 1, otherwise attacks it with strength 1 - 2*sigma (sigma = 0.5: no evidence, no effect)."""
-    weights = weights or {c: 1.0 for c in criteria}
-    wide = scores[column].unstack("criterion")[list(criteria)]
-    w = pd.Series(weights)[list(criteria)]
-    if method == "mean":
-        return (wide * w).sum(axis=1) / w.sum()
-    if method == "gmean":
-        return wide.clip(lower=1e-6).pow(w / w.sum()).prod(axis=1)
-    if method == "min":
-        return wide.min(axis=1)
-    if method == "tree":
-        out = {}
-        for hotel_id, row in wide.iterrows():
-            nodes = [{"id": "U", "parent": None, "type": "claim", "score": 0.5, "text": "suits the traveller"}]
-            for c, s in row.items():
-                nodes.append({"id": c, "parent": "U", "type": "support" if s > 0.5 else "attack",
-                              "score": min(1.0, abs(2 * s - 1) * weights[c] / max(w)), "text": c})
-            out[hotel_id] = A.SEMANTICS[semantics](nodes, mode="est")
-        return pd.Series(out)
-    raise ValueError('method must be "mean", "gmean", "min" or "tree"')
+# ---------------------------------------------------------------------------------------------------------------
+# 5. Hotel score H_k = D_k * G_k
+# ---------------------------------------------------------------------------------------------------------------
+GATE_THRESHOLD = 0.5   # a criterion nobody mentions (S = 0.5) is not penalised
 
 
-def ranking(score, hotels_table, top=None):
-    """Hotels sorted by `score` (Series indexed by hotel_id), with their name."""
-    df = pd.DataFrame({"hotel": hotels_table["hotel"].reindex(score.index), "score": score}).sort_values(
-        "score", ascending=False)
-    df.insert(0, "rank", range(1, len(df) + 1))
-    return df.head(top) if top else df
+def aggregate(S, criteria, t=GATE_THRESHOLD):
+    """D_k = sum_i w_i S_ik / sum_i w_i (all criteria), G_k = prod_i min(1, S_ik / t) ** gamma_i
+    (gamma_i = 1 if C_i is necessary, else 0), H_k = D_k * G_k."""
+    cols = [f"C{i + 1}" for i in range(len(criteria))]
+    w = pd.Series([IMPORTANCE_WEIGHTS[c["importance"]] for c in criteria], index=cols)
+    gamma = pd.Series([1 if c["necessary"] else 0 for c in criteria], index=cols)
+    D = (S[cols] * w).sum(axis=1) / w.sum()
+    G = ((S[cols] / t).clip(upper=1.0) ** gamma).prod(axis=1)
+    return pd.concat({"H": D * G, "D": D, "G": G}, axis=1).join(S[cols])
 
 
-def explain(tree, semantics="dfquad", n_words=30):
-    """ADA-style explanation of a claim's score: its strongest supporter and strongest attacker."""
-    ev = A.evaluate(tree, semantics, mode="base")
-    root = A.root_of(ev)
-    kids = [n for n in ev if n["parent"] == root["id"]]
-    best = lambda t: max((n for n in kids if n["type"] == t), key=lambda n: n["final"], default=None)
-    short = lambda n: " ".join(n["text"].split()[:n_words]) + ("..." if len(n["text"].split()) > n_words else "")
-    s, a = best("support"), best("attack")
-    msg = f'{root["text"]}  ->  {semantics} = {root["final"]:.3f}'
-    if s:
-        msg += f'\n  because ({s["id"]}, {s["score"]:.2f}): "{short(s)}"'
-    if a:
-        msg += f'\n  although ({a["id"]}, {a["score"]:.2f}): "{short(a)}"'
-    if not s and not a:
-        msg += "\n  no review says anything about this criterion"
-    return msg
+def ranking(agg, hotels, top=10):
+    """The hotels sorted by H_k, with their names."""
+    out = agg.join(hotels["hotel"]).sort_values("H", ascending=False)
+    out = out[["hotel"] + [c for c in out.columns if c != "hotel"]]
+    return out.head(top).round(3)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Audit of one S_ik
+# ---------------------------------------------------------------------------------------------------------------
+def audit(trees, hotel_id, criterion, width=160):
+    """Draw the tree of (hotel, criterion) with the lab's viz (only the nodes with a score > 0: the others do not
+    change S_ik) and return the reviews with their support and attack scores."""
+    nodes = trees[f"{hotel_id}|{criterion}"]
+    shown = [n for n in nodes if n["parent"] is None or n["score"] > 0]
+    print(f'{nodes[0]["text"]}  ->  S = {nodes[0]["final"]:.3f}  '
+          f'({len(shown) - 1} of {len(nodes) - 1} nodes have a score > 0)')
+    A.viz(shown, figsize=(max(9, 1.1 * (len(shown) - 1)), 5), title=f"hotel {hotel_id}")
+    rows = {}
+    for n in nodes[1:]:
+        r = rows.setdefault(n["id"][1:], {"review": n["text"][:width] + ("…" if len(n["text"]) > width else "")})
+        r[n["type"]] = n["score"]
+    table = pd.DataFrame(rows.values(), index=[f"R{j}" for j in rows])[["support", "attack", "review"]]
+    return table.sort_values(["support", "attack"], ascending=False)

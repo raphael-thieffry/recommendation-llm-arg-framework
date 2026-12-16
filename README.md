@@ -1,36 +1,39 @@
-# Hotel recommendation with LLM-built argumentation trees
+# Hotel recommendation with argumentation trees
 
-A traveller states criteria in natural language ("a quiet hotel, close to the sights, very clean").
-For every hotel *h* and criterion *c*, the claim is *"hotel h satisfies criterion c"*; the hotel's reviews become arguments
-that support or attack it (or say nothing), an LLM judges each of them, and a gradual semantics (DF-QuAD or QE) gives the
-final score used to rank the hotels. Project of the ArgLLMs labs (lab 4, Tasks 4 and 5).
+A traveller describes the hotel they want in one sentence. An LLM splits it into criteria, each marked necessary or not
+and with an importance (low, medium, high). For every hotel and criterion, the claim *"The hotel satisfies the following
+criterion: C_i"* starts at 0.5; each review of the hotel is scored by the LLM as a support and as an attack of the claim
+(0 if unrelated), and the QE semantics gives the criterion score S_ik. The hotel score H_k = D_k · G_k (weighted mean of
+the S_ik, gate on the necessary criteria) ranks the hotels, and the tree of every S_ik can be audited.
+Project of the ArgLLMs labs (lab 4, Tasks 4 and 5).
 
 ## Data
 
 TripAdvisor reviews of Li et al. ([Kaggle: joebeachcapital/hotel-reviews](https://www.kaggle.com/datasets/joebeachcapital/hotel-reviews)):
-878 561 reviews of 4 333 hotels (with names and addresses), each with aspect ratings from 1 to 5
-(overall, service, cleanliness, value, location, sleep quality, rooms). The mean aspect rating of a hotel is the ground truth of
-the matching criterion. Downloaded on first use with `kagglehub` (no Kaggle account needed); the reviews of a city are cached in `data/`.
+878 561 reviews of 4 333 hotels (with names and addresses), each with aspect ratings from 1 to 5. Downloaded on first use
+with `kagglehub` (no Kaggle account needed, stored in its cache `~/.cache/kagglehub`); the reviews of a city are extracted
+once to `data/reviews_<city>.parquet`.
 
 ## Contents
 
 | File | |
 | :-- | :-- |
-| `hotels.py` | Shared by all approaches: data loading, criteria and their ground-truth aspect, review sampling, ranking metrics (Spearman, Kendall, NDCG@k) |
-| `argllm.py` | Shared ArgLLM toolkit: DF-QuAD / QE semantics, tree drawing, local LLMs through ollama, greedy or expected (token-probability) scores, aggregation of several LLMs, structure-quality measures |
-| `reco_args.py` + `project.ipynb` | Approach 1, *reviews as arguments*: one tree per (hotel, criterion), stance + strength of each review, ranking, fusion of criteria |
-| `results/stances/` | Cache of the LLM judgements (one JSON per model and method), so notebooks rerun without the LLM |
+| `project.ipynb` | The pipeline, step by step, laid out to be shown as slides |
+| `reco_args.py` | The functions of the pipeline: LLM servers, query splitting, review scoring, trees and QE, aggregation, audit |
+| `argllm.py` | Code of the labs, reused as is: DF-QuAD and QE, `viz`, ollama server, `call_llm`, `parse_likelihood`, `S_PROMPT` / `A_PROMPT` |
+| `hotels.py` | Data: hotels, reviews of a city, sampling of the reviews |
+| `results/` | Cache of the LLM scores (`scores_<model>_<prompts id>.json`) and the evaluated trees of the last run (`trees.json`) |
 | `docs/literature.tex` / `.pdf` | Summaries of the related papers, with diagrams and takeaways |
-
-Other approaches: add `reco_<name>.py` + `<name>.ipynb` and reuse `hotels.py` (same data, same metrics), so each approach lives in its own files.
 
 ## Setup
 
-Requirements: Python 3.10+, [ollama](https://ollama.com) with the models below (any OpenAI-compatible API also works, see `argllm.configure`).
+Requirements: Python 3.10+, [ollama](https://ollama.com) with `qwen3.5:9b`.
 
 ```bash
 uv venv && uv pip install -r requirements.txt     # or: python -m venv .venv && pip install -r requirements.txt
-ollama pull qwen3.5:9b && ollama pull ministral-3:3b && ollama pull qwen2.5:1.5b
+ollama pull qwen3.5:9b
 ```
 
-`argllm.ensure_ollama()` starts the ollama server if needed. Then open `project.ipynb` with the `.venv` kernel.
+`reco_args.start_llm()` starts what is needed: with several GPUs, one ollama server per GPU (ports 11434, 11435, …) and a
+copy of the model limited to 4 CPU threads per server; with one GPU or none, a single default server.
+Then open `project.ipynb` with the kernel of `.venv`.
