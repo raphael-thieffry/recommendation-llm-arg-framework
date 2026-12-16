@@ -1,0 +1,361 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,babel}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,urlcolor=NavyBlue,citecolor=NavyBlue]{hyperref}
+
+\setlist{itemsep=1pt,topsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+
+% Same drawing styles as architecture.tex, so its diagrams can be copied here
+\tikzset{
+  box/.style={draw, rounded corners=2pt, align=center, font=\small, inner sep=4pt, fill=#1!12},
+  box/.default=gray,
+  arg/.style={draw, circle, minimum size=7mm, inner sep=1pt, font=\footnotesize, fill=#1!15},
+  arg/.default=gray,
+  flow/.style={-{Stealth[length=2mm]}, thick},
+  sup/.style={-{Stealth[length=2mm]}, thick, ForestGreen},
+  att/.style={-{Stealth[length=2mm]}, thick, BrickRed, dashed},
+}
+
+% Notes to ourselves: every \todo must be gone before submission
+\newcommand{\todo}[1]{{\color{BrickRed}\textbf{[TODO]} #1}\par}
+
+\title{Hotel Recommendation with Argumentation Trees\\[2pt]
+\large Combining LLM judgements with a symbolic argumentation semantics}
+\author{Muhammad Ameer QURESHI \and Rapha\"el THIEFFRY \and Gnonsou Daryl Marcel OKOU}
+\date{December 16, 2026}
+
+\begin{document}
+\maketitle
+
+% Target: 3 to 5 pages in total. Suggested lengths are in the comments.
+
+% ---------------------------------------------------------------- about 1/2 page
+\section{Introduction}\label{sec:intro}
+
+A traveller can describe the hotel they want in one sentence: \emph{``I'm looking for a quiet hotel where I can sleep well.
+It must be close to public transport, and clean rooms would be nice.''} The information needed to answer is in the reviews of
+past guests, but it is spread over many texts, and guests disagree. About the same Boston hotel, one guest writes
+\emph{``Easy check in, and out, quiet rooms!''} and another \emph{``The front of the hotel has street noise and the back has
+train noise so pick your poison.''}
+An overall star rating hides this disagreement and does not say whether the hotel is quiet. A large language model (LLM)
+can read the reviews, but if we simply ask it for the best hotel, we cannot check how it weighed the evidence.
+
+Argumentation theory offers a natural way to represent this situation. A review can be seen as a reason for or against a
+claim such as \emph{``this hotel is quiet''}. A symbolic semantics then computes, with an explicit formula, how
+strongly the claim holds given all the reasons. Argumentation has already been used to aggregate reviews~\cite{ada} and to explain
+recommendations~\cite{rago}, and ArgLLMs~\cite{argllm} combine it with LLMs to verify claims.
+
+We build on these ideas and on the argumentation labs of the course. In our system, an LLM extracts the traveller's
+criteria and scores each review for and against each of them; these scores form one
+argumentation tree per hotel and criterion, a symbolic semantics computes how strongly each criterion is met, and the
+results rank the hotels. We apply it to 69 hotels in Boston, with 20 real TripAdvisor
+reviews each from a public dataset~\cite{data}, and use
+this example to study one question: \textbf{when is an argumentation tree useful for recommending hotels, and where does
+it fail?}
+
+Section~\ref{sec:symbolic} presents the symbolic component and Section~\ref{sec:neural} its combination with the LLM.
+Section~\ref{sec:results} analyses concrete cases, and Section~\ref{sec:critical} discusses assumptions, limits and failures.
+
+% ---------------------------------------------------------------- about 1 page (criterion 1: 4 points)
+\section{The symbolic component: quantitative argumentation}\label{sec:symbolic}
+
+\subsection{Argumentation trees}
+Our symbolic component is a \emph{quantitative bipolar argumentation framework} (QBAF), the structure used by
+ArgLLMs~\cite{argllm}. A QBAF contains a set of arguments, two relations between them, \emph{attack} and \emph{support}
+(hence \emph{bipolar}), and a \emph{base score} $\tau(x) \in [0,1]$ for each argument $x$, its strength before the other
+arguments are considered. When every argument except one, the \emph{claim}, attacks or supports exactly one other argument
+and there are no cycles, the QBAF is a tree with the claim as its root.
+
+We build one tree for each pair of a hotel $h$ and a criterion $c$ (Figure~\ref{fig:tree}):
+\begin{itemize}
+  \item \textbf{The claim} is \emph{``The hotel satisfies the following criterion: $c$''}. Its base score is $0.5$: before
+        reading any review, we have no reason to believe or reject it.
+  \item \textbf{Each review} $r$ gives two arguments, a supporter with base score $s_r$ and an attacker with base score
+        $a_r$. A review can therefore speak for and against the claim, for example a quiet room but a noisy
+        corridor. A review unrelated to the criterion should get $s_r = a_r = 0$ and has no effect.
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+  \node[box=NavyBlue] (C) at (0,0) {Claim: ``The hotel satisfies the following criterion: quiet environment''\\$\tau = 0.5$};
+  \node[arg=ForestGreen] (s1) at (-5,-1.9) {$s_1$};
+  \node[arg=BrickRed] (a1) at (-3.9,-1.9) {$a_1$};
+  \node[arg=ForestGreen] (s2) at (-1.6,-1.9) {$s_2$};
+  \node[arg=BrickRed] (a2) at (-0.5,-1.9) {$a_2$};
+  \node at (1.7,-1.9) {\dots};
+  \node[arg=ForestGreen] (s3) at (3.9,-1.9) {$s_{20}$};
+  \node[arg=BrickRed] (a3) at (5,-1.9) {$a_{20}$};
+  \foreach \n in {s1,s2,s3} \draw[sup] (\n) -- (C);
+  \foreach \n in {a1,a2,a3} \draw[att] (\n) -- (C);
+  \node[font=\footnotesize] at (-4.45,-2.55) {review 1};
+  \node[font=\footnotesize] at (-1.05,-2.55) {review 2};
+  \node[font=\footnotesize] at (4.45,-2.55) {review 20};
+\end{tikzpicture}
+\caption{The argumentation tree of one hotel and one criterion. Solid green arrows are supports, dashed red arrows are attacks.}
+\label{fig:tree}
+\end{figure}
+
+The tree has a single layer: reviews speak about the hotel, not about each other, so they never attack or support another
+review. This keeps every score easy to trace back to the reviews that produced it.
+
+\subsection{The QE semantics}
+A \emph{semantics} is the rule that computes the final strength of the claim from the tree. We use the
+\emph{Quadratic Energy} (QE) semantics~\cite{qe}, seen in the labs. It works in two steps. First, the \emph{energy} $E$
+adds the strengths of the supporters and subtracts those of the attackers. Then $E$ moves the claim away from its base
+score $0.5$, up if $E$ is positive and down if it is negative:
+\[
+  E = \sum_r s_r - \sum_r a_r, \qquad h(x) = \frac{x^2}{1+x^2}, \qquad
+  S = \begin{cases} 0.5 + 0.5\,h(E) & \text{if } E \ge 0,\\ 0.5 - 0.5\,h(-E) & \text{if } E < 0.\end{cases}
+\]
+The function $h$ keeps the final score $S$ between $0$ and $1$. A score above $0.5$ means that the reviews are, overall, in
+favour of the claim; $S = 0.5$ means that there is no evidence, or that both sides balance exactly.
+
+\textbf{Worked example.} For the Inn at Longwood Medical and the criterion \emph{quiet environment}, only 3 of the 20
+reviews have a score above $0$:
+\begin{center}\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Review (extract) & $s_r$ & $a_r$ \\
+\midrule
+\emph{``The room is quiet.''} & 1.00 & 0 \\
+\emph{``\dots nothing was offered to compensate for the completely sleepless night.''} & 0 & 0.95 \\
+\emph{``Facing street side is a noisier location though\dots''} & 0 & 0.95 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The energy is $E = 1.00 - (0.95 + 0.95) = -0.90$. Then $h(0.90) = 0.81/1.81 \approx 0.448$, and
+$S = 0.5 - 0.5 \times 0.448 \approx 0.28$. The hotel is judged rather noisy, but not certainly: one guest disagrees, and
+the score shows it.
+
+\subsection{Why QE rather than DF-QuAD}
+DF-QuAD~\cite{dfquad}, the other semantics of the labs, first combines each side into one value, then compares the two. With
+our base score of $0.5$:
+\[
+  v_s = 1 - \prod_r (1 - s_r), \qquad v_a = 1 - \prod_r (1 - a_r), \qquad S_{\text{DF}} = 0.5 + 0.5\,(v_s - v_a).
+\]
+The products make each side saturate: a single review scored $1$ brings its side to the maximum, and further reviews on
+that side no longer count. In the worked example, $v_s = 1$ and $v_a = 1 - 0.05^2 = 0.9975$, so $S_{\text{DF}} \approx 0.50$:
+one quiet room cancels two noisy ones, whereas QE gives $0.28$.
+
+This is not an isolated case, because our LLM often answers $100\%$. For \emph{clean rooms} at the Boston Harbor Hotel,
+12 reviews have a support score above $0$, six of them equal to $1$, and only one review has an attack score, also $1$.
+DF-QuAD gives exactly $0.50$, QE gives $0.99$. Over our 207 trees (69 hotels, 3 criteria), DF-QuAD returns exactly $0.50$ for 132 (64\%)
+although they contain evidence, so it could hardly rank the hotels. QE counts every review, which suits a setting where the number of
+guests who agree matters. The price is that its score also depends on how many reviews are used, so we give every hotel
+the same number.
+
+% ---------------------------------------------------------------- about 3/4 page (criterion 2: 4 points)
+\section{Combining the LLM and the symbolic component}\label{sec:neural}
+
+\subsection{Pipeline}
+\begin{figure}[ht]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[node distance=6mm]
+  \node[box=gray] (q) {Traveller's\\request};
+  \node[box=Orange, right=of q] (c) {\textbf{LLM}\\splits it into\\criteria};
+  \node[box=Orange, right=of c] (s) {\textbf{LLM}\\scores each review\\for and against};
+  \node[box=NavyBlue, right=of s] (t) {\textbf{QE}\\one tree per hotel\\and criterion: $S$};
+  \node[box=NavyBlue, right=of t] (h) {\textbf{Formula}\\hotel score\\$H = D \cdot G$};
+  \node[box=gray, right=of h] (r) {Ranking and\\trees to inspect};
+  \foreach \a/\b in {q/c,c/s,s/t,t/h,h/r} \draw[flow] (\a) -- (\b);
+\end{tikzpicture}}
+\caption{The pipeline. Orange steps use the LLM, blue steps are symbolic.}
+\label{fig:pipeline}
+\end{figure}
+
+Figure~\ref{fig:pipeline} shows the five steps. The LLM is \texttt{qwen3.5:9b}, run locally at temperature 0.
+\begin{enumerate}
+  \item \textbf{Criteria.} The LLM splits the request into criteria, an approach also used to rank items by their
+        reviews~\cite{korikov}. It marks each one as necessary or not, and gives it a low, medium or high
+        importance (weight $w = 1$, $2$ or $3$). Our example gives \emph{quiet environment} (medium), \emph{close to public
+        transport} (necessary, high) and \emph{clean rooms} (low).
+  \item \textbf{Review scores.} For each criterion, the LLM reads each review twice: once to score how much it supports the
+        claim, once to score how much it refutes it.
+  \item \textbf{Criterion scores.} QE computes the score $S_i$ of each criterion $i$ (Section~\ref{sec:symbolic}).
+  \item \textbf{Hotel score.} $D$ is the weighted mean of the criterion scores, and $G$ is a penalty for necessary criteria:
+        \[
+          H = D \cdot G, \qquad D = \frac{\sum_i w_i S_i}{\sum_i w_i}, \qquad
+          G = \prod_{i \text{ necessary}} \min\left(1, \frac{S_i}{0.5}\right).
+        \]
+  \item \textbf{Ranking.} Hotels are sorted by $H$, and every tree is kept so that a score can be inspected.
+\end{enumerate}
+
+A mean alone would let a very quiet hotel make up for a bad location. With $G$, a hotel whose reviews speak against a necessary
+criterion ($S_i < 0.5$) loses points, while a criterion that no review mentions ($S_i = 0.5$) is not penalised.
+For example, one hotel scores $0.75$ for quiet, $0.99$ for clean, but only $0.45$ for transport: $D = 0.64$ becomes $H = 0.57$, and
+it drops from rank 51 to 57. In our run the penalty applies to only 4 of the 69 hotels, so here it adjusts the ranking
+rather than shaping it.
+
+\subsection{What each part contributes}
+The two parts do different jobs and complement each other.
+
+\textbf{The LLM turns language into numbers.} A formula cannot read \emph{``completely sleepless night''} and see evidence
+against a quiet hotel. The LLM can, without a hand-written dictionary or training data for each criterion, so the
+traveller can ask for anything the reviews may mention.
+
+\textbf{The symbolic part turns numbers into a decision.} It brings three properties that the LLM alone does not guarantee:
+\begin{itemize}
+  \item \textbf{Traceability.} The score of a criterion is computed only from the review scores in its tree, so we can see exactly
+        which reviews raised or lowered it.
+  \item \textbf{Predictable behaviour.} With QE, a stronger support can never lower a score, and a stronger attack can
+        never raise it. The same review scores always give the same ranking.
+  \item \textbf{Contestability.} A user who disagrees can change the importance of a criterion, and the ranking is recomputed
+        without calling the LLM again. Correcting a wrong review score would work the same way, although our notebook has
+        no interface for it yet.
+\end{itemize}
+
+\textbf{Why not ask the LLM to rank the hotels directly?} It would be simpler and need fewer calls, and it could also write an
+explanation. But nothing would guarantee that this explanation is how the ranking was really obtained. In our system the
+tree \emph{is} the computation. We did not compare the two approaches experimentally, so we claim better transparency, not better rankings.
+The transparency also has a limit: the tree shows which score a review received, not why the LLM gave it.
+
+% ---------------------------------------------------------------- about 1 to 1 1/2 pages (criterion 3: 5 points)
+\section{Results and analysis}\label{sec:results}
+
+\subsection{Setting and ranking}
+We use the 69 Boston hotels with at least 100 English reviews in the dataset, and draw 20 random reviews per hotel. With
+the request of Section~\ref{sec:intro}, the system ranks these hotels first:
+\begin{center}\small
+\begin{tabular}{@{}rlcccc@{}}
+\toprule
+Rank & Hotel & quiet & transport & clean & $H$ \\
+\midrule
+1 & Charlesmark Hotel & 0.98 & 0.99 & 0.99 & 0.984 \\
+2 & Fairmont Battery Wharf & 0.98 & 0.98 & 0.99 & 0.982 \\
+3 & The Inn At St Botolph & 0.98 & 0.97 & 0.99 & 0.978 \\
+4 & Embassy Suites Boston Logan Airport & 0.94 & 0.99 & 0.96 & 0.971 \\
+5 & The Lenox Hotel & 0.95 & 0.98 & 0.99 & 0.971 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{One criterion makes the difference.} Most hotels score above $0.9$ for transport (46 of 69) and clean rooms (54), but
+only 12 do for quiet, and 42 are below $0.5$. Transport has the largest weight, yet because
+almost every hotel does well on it, quiet mostly decides who comes first.
+
+\textbf{The exact order is fragile.} The top ten hotels are all between $0.94$ and $0.98$. To test the effect of the sample, we
+redrew 20 reviews per hotel, with replacement, from the 20 already scored, 2\,000 times. The Charlesmark Hotel stayed
+first in only 23\% of the draws, and on average 6.5 of the original top ten stayed in the top ten. Over all 69 hotels, the
+redrawn rankings still resemble the original (mean rank correlation $0.78$). The ranking is thus a better guide to which hotels
+score high or low than to the exact order of the best ones.
+
+\subsection{A clear case}
+The Charlesmark Hotel, ranked first, scores $S = 0.98$ for \emph{quiet environment}. Its tree explains why. Six of the 20
+reviews support the claim with scores from $0.85$ to $1$, for example \emph{``a small, very quiet boutique hotel''} and
+\emph{``I was a little worried about noise as it is over a restaurant/bar but I slept like a baby''}. Only one review attacks it
+strongly ($0.95$), and three have a weak attack score ($0.1$ to $0.2$), one of them also a supporter. The other eleven
+reviews get $0$ on both sides. The energy is
+$E = 5.75 - 1.35 = 4.40$, hence $S = 0.98$.
+
+The tree also lets us question the score. The strong attack comes from a guest who writes that \emph{``the hotel is on a busy
+road''}, but only to complain about parking, and never mentions noise: the LLM inferred it. Without this attack, the score would only
+rise from $0.975$ to $0.983$. Here the evidence is so one-sided that one debatable judgement does not matter.
+
+\subsection{A disputed case}
+\todo{Rapha\"el: a hotel whose reviews disagree, and what QE does with them.}
+
+\subsection{A wrong case}
+\todo{Rapha\"el: a review the LLM misjudged, and its effect on the score and the ranking.}
+
+% ---------------------------------------------------------------- about 3/4 page (criterion 4: 4 points)
+\section{Critical evaluation}\label{sec:critical}
+
+\subsection{Capabilities}
+\begin{itemize}
+  \item \textbf{It accepts free requests.} Criteria come from the traveller's own words, not from a fixed list of rating categories.
+  \item \textbf{It makes LLM errors visible.} Because each score leads back to its reviews, we could find the debatable
+        judgement of the Charlesmark Hotel by reading a few texts. A ranking without a tree would have hidden it.
+  \item \textbf{It often absorbs a single error.} We removed each review in turn from the 204 trees that contain evidence. In 162 of
+        them (79\%), no single review decides whether the criterion score is above or below $0.5$. For quiet, the most
+        disputed criterion, this drops to 46 of 69 (67\%).
+\end{itemize}
+
+\subsection{Assumptions}
+The result is only meaningful if several assumptions hold:
+\begin{itemize}
+  \item \textbf{Reviews are honest and independent.} QE adds every review, so fake reviews, or guests repeating the same
+        event, would count as separate evidence.
+  \item \textbf{Twenty reviews represent a hotel.} Only some of them mention a given criterion: on average 5.8 of 20 for
+        quiet, 6.7 for transport and 13.4 for clean rooms. The sample also ignores dates, so an old problem counts as much as a recent one.
+  \item \textbf{Silence is neutral.} A review that does not mention noise gets $0$. Yet guests may mention noise mainly when it
+        disturbs them, which would make hotels look noisier than they are.
+  \item \textbf{LLM scores are comparable quantities.} QE adds them as if $0.8$ were twice $0.4$. In fact the LLM uses few values:
+        78\% of its non-zero scores are $0.85$ or more, so it mostly says yes or no rather than measuring strength.
+\end{itemize}
+
+\subsection{Limitations and failure cases}
+\begin{itemize}
+  \item \textbf{The ranking is not validated.} We have not compared it with an independent reference. The dataset contains
+        guest ratings for sleep quality, cleanliness and location, which would allow a first check.
+  \item \textbf{The LLM contradicts itself.} Of the 1\,784 review--criterion pairs with a non-zero score, 290 (16\%) get $0.5$ or more
+        both as support and as attack. A few may be truly mixed reviews, but the two scores largely cancel out in QE, so
+        clear evidence can be lost. With the original lab prompts, the rate was 61\% in a first partial run. Rewriting them
+        brought it down to 10\% in a test on four hotels, but the full run shows that the problem remains.
+  \item \textbf{A score of $0.5$ is ambiguous.} It can mean that no review mentions the criterion, as for transport at three
+        hotels, or that strong arguments balance. The number alone does not tell; the tree does.
+  \item \textbf{It is slow.} Our request needed $69 \times 20 \times 3 \times 2 = 8\,280$ LLM calls, about 16 minutes on four GPUs.
+        Each new criterion adds 2\,760 calls, too slow for an interactive service unless common criteria are scored in advance.
+\end{itemize}
+\todo{Rapha\"el: concrete failure cases.}
+
+\subsection{When is a tree useful?}
+\textbf{Not to order hotels on one criterion.} Our trees have a single layer and the same base score, so $S$ only depends on
+$E$ and grows with it. Ranking hotels by $S$ is then the same as ranking them by the plain average of $s_r - a_r$, and our data confirm
+it for all three criteria. QE makes a difference only when criteria are combined, because it flattens extreme
+values: replacing it by the average keeps 6 of the top 10 hotels. Without a reference, we cannot say which ranking is better.
+
+\textbf{Useful to explain and to check.} The value of the tree lies in what it shows. It is most useful when reviews disagree, when few of
+them mention the criterion, or when a user wants to know why a hotel is ranked low. It is least useful when
+the evidence is one-sided, as for the Charlesmark Hotel: the number is then enough.
+
+\textbf{More useful with more structure.} A deeper tree could group reviews by sub-topic (street noise, thin walls) or let one
+review limit another, for example when a guest explains that only the rooms on the street side are noisy. Arguments would then interact, which an
+average cannot express.
+
+% ---------------------------------------------------------------- about 1/4 page
+\section{Conclusion}\label{sec:conclusion}
+
+\todo{Answer the question of the introduction in a few sentences, then the most useful next step.}
+
+% Keep only the references that the text cites
+\begin{thebibliography}{9}\small
+
+\bibitem{argllm} G.~Freedman, A.~Dejl, D.~Gorur, X.~Yin, A.~Rago, F.~Toni.
+\emph{Argumentative Large Language Models for Explainable and Contestable Claim Verification}.
+AAAI 2025, 39(14), 14930--14939. \url{https://arxiv.org/abs/2405.02079}
+
+\bibitem{ada} O.~Cocarascu, A.~Rago, F.~Toni.
+\emph{Extracting Dialogical Explanations for Review Aggregations with Argumentative Dialogical Agents}.
+AAMAS 2019, pp.~1261--1269.
+
+\bibitem{rago} A.~Rago, O.~Cocarascu, F.~Toni.
+\emph{Argumentation-Based Recommendations: Fantastic Explanations and How to Find Them}.
+IJCAI 2018, pp.~1949--1955. \url{https://www.ijcai.org/proceedings/2018/269}
+
+\bibitem{korikov} A.~Korikov, G.~Saad, E.~Baron, M.~Khan, M.~Shah, S.~Sanner.
+\emph{Multi-Aspect Reviewed-Item Retrieval via LLM Query Decomposition and Aspect Fusion}.
+IR-RAG@SIGIR 2024. \url{https://arxiv.org/abs/2408.00878}
+
+\bibitem{data} \emph{Hotel Reviews} (TripAdvisor reviews: 878\,561 reviews of 4\,333 hotels). Kaggle dataset.
+\url{https://www.kaggle.com/datasets/joebeachcapital/hotel-reviews}
+
+\bibitem{qe} N.~Potyka. \emph{Continuous Dynamical Systems for Weighted Bipolar Argumentation}. KR 2018, pp.~148--157.
+
+\bibitem{dfquad} A.~Rago, F.~Toni, M.~Aurisicchio, P.~Baroni. \emph{Discontinuity-Free Decision Support with
+Quantitative Argumentation Frameworks}. KR 2016, pp.~63--73.
+
+\end{thebibliography}
+
+\end{document}
