@@ -264,10 +264,23 @@ road''}, but only to complain about parking, and never mentions noise: the LLM i
 rise from $0.975$ to $0.983$. Here the evidence is so one-sided that one debatable judgement does not matter.
 
 \subsection{A disputed case}
-\todo{Rapha\"el: a hotel whose reviews disagree, and what QE does with them.}
+At the DoubleTree Club Bayside, four reviews speak about noise, and they disagree. Two guests found the hotel quiet, one of
+them thanks to the air conditioning (\emph{``the AC/fan unit in the room provides the right amount of white noise''}); two
+did not (\emph{``The airco is a `classic' and makes a lot of noise''}, \emph{``the walls are too thin''}). The LLM scores all
+four correctly. QE adds the strengths: $E = 1.95 - 1.70 = 0.25$, so $S = 0.53$, almost the score of a hotel that no review
+mentions. The number says ``unknown''; the tree shows two opposite experiences of the same room (Section~\ref{sec:critical}).
 
 \subsection{A wrong case}
-\todo{Rapha\"el: a review the LLM misjudged, and its effect on the score and the ranking.}
+At the W Boston, one misjudged review moves the hotel down the ranking. Only one of its 20 reviews has a score for
+\emph{close to public transport}: \emph{``Very trendy hotel near everything. [\dots] The bar was happening on Friday \&
+Saturday nights.''} It never mentions transport, yet the LLM scores it $1$ as an attack. The tree contains nothing else, so
+$S = 0.25$. Transport is necessary, so the penalty halves the hotel score: $G = 0.5$ and $H = 0.369 \times 0.5 = 0.185$,
+rank 68 of 69. Had the LLM judged the review unrelated, $S$ would be $0.5$, $G = 1$ and the hotel would rank 63rd; as a
+support, it would rank 52nd.
+
+The error has this effect because three things combine: a small tree, an extreme score and a necessary criterion. In a
+large tree it would be absorbed, as for the Charlesmark Hotel. The tree also makes the error easy to find: it holds one
+review, which says nothing about transport.
 
 % ---------------------------------------------------------------- about 3/4 page (criterion 4: 4 points)
 \section{Critical evaluation}\label{sec:critical}
@@ -308,7 +321,19 @@ The result is only meaningful if several assumptions hold:
   \item \textbf{It is slow.} Our request needed $69 \times 20 \times 3 \times 2 = 8\,280$ LLM calls, about 16 minutes on four GPUs.
         Each new criterion adds 2\,760 calls, too slow for an interactive service unless common criteria are scored in advance.
 \end{itemize}
-\todo{Rapha\"el: concrete failure cases.}
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lXp{4.3cm}@{}}
+\toprule
+Failure & Example from our run & Effect \\
+\midrule
+Contradiction & \emph{``The T is only yards away''}: support $1$ and attack $1$ for transport & the review counts for nothing \\
+Halo & \emph{``The staff is so helpful and nice and the room was quite comfortable''}: $0.85$ for clean rooms & evidence that is not in the text \\
+Wording & \emph{``Being near the subway is a must''} gives the criterion \emph{near the subway} & a narrower claim, a new scoring run \\
+\bottomrule
+\end{tabularx}
+\end{center}
+In a large tree, the first two errors are absorbed: correcting them leaves the rank unchanged. The W Boston
+(Section~\ref{sec:results}) shows a small tree where one error matters.
 
 \subsection{When is a tree useful?}
 \textbf{Not to order hotels on one criterion.} Our trees have a single layer and the same base score, so $S$ only depends on
