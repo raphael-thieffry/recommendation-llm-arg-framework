@@ -7441,6 +7441,7 @@ main {
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <h1 id="Hotel-recommendation-with-argumentation-trees">Hotel recommendation with argumentation trees<a class="anchor-link" href="#Hotel-recommendation-with-argumentation-trees">¶</a></h1><p><strong>One sentence from a traveller → a ranking of the hotels of a city, every score explained by an argumentation tree</strong></p>
+<p>Muhammad Ameer QURESHI · Raphaël THIEFFRY · Gnonsou Daryl Marcel OKOU</p>
 <p>TripAdvisor reviews (Li et al.) · Boston · 69 hotels · qwen3.5:9b</p>
 </div>
 </div>
@@ -8972,8 +8973,10 @@ be scored like any other. Price, pets and a rooftop pool are facts the reviews r
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
 <p>Length filter: 74% of the reviews are kept; the long reviews dropped (more than 200 words, 23%) have a mean overall
 rating of 3.76 against 4.13 for the kept ones: the sample leans positive.
-Stability: we keep 15 of the 20 reviews of each hotel at random, 200 times, and recompute $S$ and $H$ from the cached
-scores: the top 10 keeps 7.7 hotels on average (5 at worst) and the first hotel stays first in 43% of the draws.</p>
+Stability (bootstrap): for every hotel we draw its 20 reviews again from the 20 already scored, with replacement (a
+review can come out twice or not at all), 2,000 times, and recompute $S$ and $H$ from the cached scores, without
+calling the LLM: the top 10 keeps 6.5 hotels on average (2 at worst), the first hotel stays first in 24% of the draws,
+and the rank correlation with the full ranking is 0.78 on average.</p>
 </div>
 </div>
 </div>
@@ -9048,11 +9051,11 @@ scores: the top 10 keeps 7.7 hotels on average (5 at worst) and the first hotel 
 </div>
 <div class="jp-OutputArea-child jp-OutputArea-executeResult">
 <div class="jp-RenderedText jp-OutputArea-output jp-OutputArea-executeResult" data-mime-type="text/plain" tabindex="0">
-<pre>top 10 kept (mean of 200 draws)                          7.7 / 10
-top 10 kept (worst draw)                                   5 / 10
-same hotel ranked first                          43% of the draws
-rank correlation with the full ranking (mean)                0.89
-Name: 15 of the 20 reviews per hotel, dtype: str</pre>
+<pre>top 10 kept (mean of 2000 draws)                         6.5 / 10
+top 10 kept (worst draw)                                   2 / 10
+same hotel ranked first                          24% of the draws
+rank correlation with the full ranking (mean)                0.78
+Name: the 20 reviews of every hotel drawn again, with replacement, dtype: str</pre>
 </div>
 </div>
 </div>
@@ -9069,7 +9072,7 @@ Name: 15 of the 20 reviews per hotel, dtype: str</pre>
 <li><strong>Per criterion</strong>: $S_{ik}$ vs the aspect rating</li>
 <li><strong>Necessity</strong>: true rating of the first hotels on the necessary criterion</li>
 <li><strong>Ablations</strong>: QE vs DF-QuAD · with / without the gate</li>
-<li><strong>Baseline</strong>: ranking by the overall rating</li>
+<li><strong>Baseline</strong>: hotels sorted by their mean overall rating (1–5), without the query → our ranking must beat it on the ground truth</li>
 <li><strong>Query splitting</strong>: hand-written queries with the expected labels</li>
 <li><strong>Interface</strong>: widgets to edit the labels</li>
 <li><strong>Scores</strong>: expected score from the token probabilities instead of the "Likelihood: XX%" answer</li>
@@ -9088,11 +9091,37 @@ Name: 15 of the 20 reviews per hotel, dtype: str</pre>
 <li><strong>Per criterion</strong>: correlation between $S_{ik}$ and the aspect rating, independently of the aggregation.</li>
 <li><strong>Necessity</strong>: number of hotels in the top 5 whose true rating on a necessary criterion is below the threshold.</li>
 <li><strong>Ablations</strong>: QE vs DF-QuAD, with or without the gate $G_k$.</li>
-<li><strong>Baseline</strong>: ranking by the overall rating.</li>
+<li><strong>Baseline</strong>: sort the hotels by the mean of their overall TripAdvisor rating (1 to 5), which ignores the query. On the ground truth above, our ranking must do better; otherwise reading the reviews for each criterion brings nothing.</li>
 <li><strong>Query splitting</strong>: a dozen hand-written queries with the expected criteria and labels (6.5 shows three, without expected labels).</li>
 <li><strong>Interface</strong>: widgets to edit the necessity and the importance of the criteria.</li>
 <li><strong>Scores</strong>: expected score from the token probabilities instead of the greedy "Likelihood: XX%" answer.</li>
 </ul>
+</div>
+</div>
+</div>
+</div>
+</aside></section></section><section><section>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=bd1e95af">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="8.-Conclusion">8. Conclusion<a class="anchor-link" href="#8.-Conclusion">¶</a></h2><ul>
+<li><strong>LLM reads, argumentation decides</strong>: every score of the ranking leads back to its reviews (§6.1)</li>
+<li><strong>Tree = explain and check</strong>: it exposed the LLM errors (contradictions, halo, §6.3)</li>
+<li><strong>Fails where the LLM fails</strong> · small trees: one wrong review weighs a lot</li>
+<li><strong>Next</strong>: compare with the guests' own ratings → make it acceptable for real use</li>
+</ul>
+</div>
+</div>
+</div>
+</div><aside class="notes">
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=13df5ed5">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<p>The LLM only reads; the ranking is computed by the argumentation, so every score can be traced back to the reviews that produced it. This is what let us find the LLM's errors in the audit. The system is only as good as the LLM's judgements, and a small tree gives a single error a lot of weight. Next we will compare our ranking with the guests' own ratings, to try to make it acceptable for real use.</p>
 </div>
 </div>
 </div>

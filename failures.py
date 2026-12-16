@@ -91,27 +91,31 @@ def length_filter(all_reviews, hotel_ids, min_words=30, max_words=200):
                          "mean overall rating (1-5)": rev.groupby(group, observed=False)["overall"].mean().round(2)})
 
 
-def stability(P, criteria, k=15, draws=200, seed=0):
-    """Keep k of the reviews of every hotel at random, recompute S (QE of the lab: in a one-layer tree the
-    leaves keep their score, so E = sum of supports - sum of attacks) and H, compare with the full ranking."""
+def stability(P, criteria, draws=2000, seed=0):
+    """Bootstrap of the sample: draw the reviews of every hotel again, at random and with replacement, from the ones
+    already scored (a review can come out several times or not at all; its cached scores are reused, no LLM call).
+    Recompute S (QE of the lab: in a one-layer tree the leaves keep their score, so E = sum of supports - sum of
+    attacks) and H, compare with the full ranking."""
     def qe_score(E):
         return 0.5 + 0.5 * A.qe_h(E) if E >= 0 else 0.5 - 0.5 * A.qe_h(-E)
 
     cols = {c["criterion"]: f"C{i}" for i, c in enumerate(criteria, start=1)}
-    P = P.assign(E=P["support"] - P["attack"], col=P["criterion"].map(cols))
+    # s_r - a_r of every review (rows) for every criterion (columns)
+    E = (P.assign(E=P["support"] - P["attack"], col=P["criterion"].map(cols))
+          .pivot_table(index=["hotel_id", "review_id"], columns="col", values="E"))
 
-    def H_of(sub):
-        S = sub.groupby(["hotel_id", "col"])["E"].sum().map(qe_score).unstack()
+    def H_of(E):
+        S = E.groupby(level="hotel_id").sum().map(qe_score)
         return R.aggregate(S, criteria)["H"]
 
-    H0 = H_of(P)
+    H0 = H_of(E)
     top0, first0 = set(H0.nlargest(10).index), H0.idxmax()
     rng = random.Random(seed)
-    by_hotel = P.groupby("hotel_id")["review_id"].unique()
+    rows_of_hotel = list(E.reset_index().groupby("hotel_id").indices.values())
     overlap, same_first, rho = [], 0, []
     for _ in range(draws):
-        keep = {rid for ids in by_hotel for rid in rng.sample(list(ids), k)}
-        Hb = H_of(P[P["review_id"].isin(keep)])
+        rows = [r for rows in rows_of_hotel for r in rng.choices(list(rows), k=len(rows))]
+        Hb = H_of(E.iloc[rows])
         overlap.append(len(top0 & set(Hb.nlargest(10).index)))
         same_first += Hb.idxmax() == first0
         rho.append(Hb.rank().corr(H0.rank()))
@@ -119,4 +123,4 @@ def stability(P, criteria, k=15, draws=200, seed=0):
                       "top 10 kept (worst draw)": f"{min(overlap)} / 10",
                       "same hotel ranked first": f"{same_first / draws:.0%} of the draws",
                       "rank correlation with the full ranking (mean)": f"{sum(rho) / draws:.2f}"},
-                     name=f"{k} of the 20 reviews per hotel")
+                     name="the 20 reviews of every hotel drawn again, with replacement")
